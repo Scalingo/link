@@ -2,6 +2,8 @@
 
 ## To be released
 
+* build(deps): only use `github.com/Scalingo/go-utils/errors/v3` for errors
+
 ## [2026-09-02] v3.3.1
 
 - build(go): use go 1.26
