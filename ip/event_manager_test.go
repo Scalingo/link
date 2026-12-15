@@ -18,6 +18,9 @@ import (
 )
 
 func TestManager_TryToGetIP(t *testing.T) {
+	t.Setenv("USER", "test-user")
+	t.Setenv("PASSWORDS", "test-password")
+
 	examples := []struct {
 		Name           string
 		Locker         func(*lockermock.MockLocker)

@@ -25,9 +25,23 @@ type LinKProcess struct {
 
 type StartLinkOpt func(cmd *exec.Cmd)
 
+const (
+	TestUser     = "test-user"
+	TestPassword = "test-password"
+)
+
 func WithEnv(key, value string) StartLinkOpt {
 	return func(cmd *exec.Cmd) {
 		cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", key, value))
+	}
+}
+
+func WithTestBasicAuth() StartLinkOpt {
+	return func(cmd *exec.Cmd) {
+		cmd.Env = append(cmd.Env,
+			"USER="+TestUser,
+			"PASSWORDS="+TestPassword,
+		)
 	}
 }
 

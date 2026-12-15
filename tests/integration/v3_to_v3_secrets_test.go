@@ -76,9 +76,12 @@ func Test_SecretStorageUpgrade(t *testing.T) {
 		// Start a LinK using the current version and the same encryption key
 
 		newBinPath := utils.BuildLinKBinary(t)
-		newLink := utils.StartLinK(t, newBinPath, utils.WithEnv("SECRET_STORAGE_ENCRYPTION_KEY", encryptionKey))
+		newLink := utils.StartLinK(t, newBinPath,
+			utils.WithTestBasicAuth(),
+			utils.WithEnv("SECRET_STORAGE_ENCRYPTION_KEY", encryptionKey),
+		)
 
-		linkClient = api.NewHTTPClient(api.WithURL(newLink.URL()))
+		linkClient = api.NewHTTPClient(api.WithURL(newLink.URL()), api.WithUser(utils.TestUser), api.WithPassword(utils.TestPassword))
 		endpoints, err := linkClient.ListEndpoints(t.Context())
 		require.NoError(t, err)
 		endpointIndex = slices.IndexFunc(endpoints, func(endpoint api.Endpoint) bool {

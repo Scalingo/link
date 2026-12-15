@@ -25,11 +25,12 @@ func TestKeyRotation(t *testing.T) {
 
 	oldEncryptionKey := "a-very-long-encryption-key-1234567890abcdef-1234567890abcdef"
 	linkProcess := utils.StartLinK(t, binPath,
+		utils.WithTestBasicAuth(),
 		utils.WithEnv("SECRET_STORAGE_ENCRYPTION_KEY", oldEncryptionKey),
 	)
 
 	// Initialize LinK with a endpoint
-	linkClient := linkapi.NewHTTPClient(linkapi.WithURL(linkProcess.URL()))
+	linkClient := linkapi.NewHTTPClient(linkapi.WithURL(linkProcess.URL()), linkapi.WithUser(utils.TestUser), linkapi.WithPassword(utils.TestPassword))
 	expectedEndpoint, err := linkClient.AddEndpoint(t.Context(), linkapi.AddEndpointParams{
 		Plugin: outscalepublicip.Name,
 		PluginConfig: outscalepublicip.PluginConfig{
@@ -54,10 +55,11 @@ func TestKeyRotation(t *testing.T) {
 	// ... and start it again with a new encryption key to test the key rotation
 	newEncryptionKey := "another-very-long-encryption-key-1234567890abcdef-1234567890abcdef"
 	linkProcess = utils.StartLinK(t, binPath,
+		utils.WithTestBasicAuth(),
 		utils.WithEnv("SECRET_STORAGE_ENCRYPTION_KEY", newEncryptionKey),
 		utils.WithEnv("SECRET_STORAGE_ALTERNATE_KEYS", oldEncryptionKey),
 	)
-	linkClient = linkapi.NewHTTPClient(linkapi.WithURL(linkProcess.URL()))
+	linkClient = linkapi.NewHTTPClient(linkapi.WithURL(linkProcess.URL()), linkapi.WithUser(utils.TestUser), linkapi.WithPassword(utils.TestPassword))
 
 	err = linkClient.RotateEncryptionKey(t.Context())
 	require.NoError(t, err)
@@ -73,9 +75,10 @@ func TestKeyRotation(t *testing.T) {
 	linkProcess.Stop(t)
 	// ... and restart it with the new encryption key only
 	linkProcess = utils.StartLinK(t, binPath,
+		utils.WithTestBasicAuth(),
 		utils.WithEnv("SECRET_STORAGE_ENCRYPTION_KEY", newEncryptionKey),
 	)
-	linkClient = linkapi.NewHTTPClient(linkapi.WithURL(linkProcess.URL()))
+	linkClient = linkapi.NewHTTPClient(linkapi.WithURL(linkProcess.URL()), linkapi.WithUser(utils.TestUser), linkapi.WithPassword(utils.TestPassword))
 
 	endpoints, err = linkClient.ListEndpoints(t.Context())
 	require.NoError(t, err)
