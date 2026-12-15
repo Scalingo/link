@@ -6,8 +6,6 @@ require (
 	github.com/Scalingo/go-handlers v1.11.1
 	github.com/Scalingo/go-philae/v4 v4.4.7
 	github.com/Scalingo/go-utils/crypto v1.1.1
-	github.com/Scalingo/go-utils/errors v1.1.1
-	github.com/Scalingo/go-utils/errors/v2 v2.5.1
 	github.com/Scalingo/go-utils/errors/v3 v3.2.1
 	github.com/Scalingo/go-utils/etcd v1.2.2
 	github.com/Scalingo/go-utils/logger v1.13.0
@@ -33,6 +31,7 @@ require (
 
 require (
 	github.com/Scalingo/errgo-rollbar v0.2.1 // indirect
+	github.com/Scalingo/go-utils/errors/v2 v2.5.1 // indirect
 	github.com/Scalingo/go-utils/security v1.2.2 // indirect
 	github.com/Scalingo/logrus-rollbar v1.4.5 // indirect
 	github.com/aws/aws-sdk-go v1.55.8 // indirect

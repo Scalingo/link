@@ -8,7 +8,7 @@ import (
 	osc "github.com/outscale/osc-sdk-go/v2"
 	"github.com/sirupsen/logrus"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/link/v3/services/outscale"
 )

@@ -7,7 +7,6 @@ import (
 	"github.com/sirupsen/logrus"
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
-	scalingoerrors "github.com/Scalingo/go-utils/errors"
 	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/etcd"
 	"github.com/Scalingo/go-utils/logger"
@@ -37,11 +36,11 @@ func (m V0toV1) NeedsMigration(ctx context.Context) (bool, error) {
 	log := logger.Get(ctx)
 
 	host, err := m.storage.GetCurrentHost(ctx)
-	if err != nil && scalingoerrors.RootCause(err) != models.ErrHostNotFound {
+	if err != nil && !errors.Is(err, models.ErrHostNotFound) {
 		return false, errors.Wrap(ctx, err, "get current host to check whether v0 to v1 migration is needed")
 	}
 
-	if scalingoerrors.RootCause(err) == models.ErrHostNotFound {
+	if errors.Is(err, models.ErrHostNotFound) {
 		return true, nil
 	}
 

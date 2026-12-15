@@ -7,7 +7,6 @@ import (
 
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
-	errorsv2 "github.com/Scalingo/go-utils/errors/v2"
 	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/link/v3/config"
@@ -99,7 +98,7 @@ func (s *EndpointScheduler) Start(ctx context.Context, endpoint models.Endpoint)
 
 	manager, err := ip.NewManager(ctx, s.config, endpoint, s.etcd, s.storage, s.leaseManager, plugin)
 	if err != nil {
-		return endpoint, errorsv2.Wrap(ctx, err, "initialize manager")
+		return endpoint, errors.Wrap(ctx, err, "initialize manager")
 	}
 
 	s.mapMutex.Lock()
@@ -121,7 +120,7 @@ func (s *EndpointScheduler) Stop(ctx context.Context, id string) error {
 
 	err := manager.Stop(ctx)
 	if err != nil {
-		return errorsv2.Wrap(ctx, err, "stop manager")
+		return errors.Wrap(ctx, err, "stop manager")
 	}
 
 	s.mapMutex.Lock()
@@ -141,7 +140,7 @@ func (s *EndpointScheduler) Failover(ctx context.Context, id string) error {
 
 	err := manager.Failover(ctx)
 	if err != nil {
-		return errorsv2.Wrap(ctx, err, "fail over endpoint")
+		return errors.Wrap(ctx, err, "fail over endpoint")
 	}
 
 	return nil
@@ -194,7 +193,7 @@ func (s *EndpointScheduler) UpdateEndpoint(ctx context.Context, endpoint models.
 
 	err := s.storage.UpdateEndpoint(ctx, endpoint)
 	if err != nil {
-		return errorsv2.Wrap(ctx, err, "update endpoint from storage")
+		return errors.Wrap(ctx, err, "update endpoint from storage")
 	}
 
 	manager.SetHealthChecks(ctx, s.config, endpoint.Checks)

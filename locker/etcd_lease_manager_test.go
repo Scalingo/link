@@ -45,7 +45,7 @@ func Test_refresh(t *testing.T) {
 				mock.EXPECT().Grant(gomock.Any(), int64(15)).Return(nil, errors.New("nop"))
 			},
 			ExpectedLeaseID: 0,
-			ExpectedError:   "fail to regenerate lease",
+			ExpectedError:   "regenerate lease",
 		},
 		{
 			Name: "When the lease has not been generated",

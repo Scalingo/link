@@ -8,7 +8,7 @@ import (
 
 	"github.com/kelseyhightower/envconfig"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 )
 
@@ -50,7 +50,7 @@ func Build(ctx context.Context) (Config, error) {
 	var config Config
 	err := envconfig.Process("", &config)
 	if err != nil {
-		return config, errors.Wrap(ctx, err, "fail to parse environment")
+		return config, errors.Wrap(ctx, err, "parse environment")
 	}
 
 	if _, ok := os.LookupEnv("ARP_GRATUITOUS_INTERVAL"); ok {

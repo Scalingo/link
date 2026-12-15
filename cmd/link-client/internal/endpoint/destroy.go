@@ -7,7 +7,7 @@ import (
 	"github.com/logrusorgru/aurora/v3"
 	"github.com/urfave/cli/v3"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/cmd/link-client/internal/utils"
 )
 

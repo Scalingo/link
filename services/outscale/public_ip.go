@@ -5,7 +5,7 @@ import (
 
 	"github.com/outscale/osc-sdk-go/v2"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 )
 
 var _ PublicIPClient = (*APIClient)(nil)
