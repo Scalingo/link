@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"regexp"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/api"
 	"github.com/Scalingo/link/v3/endpoint"
 	"github.com/Scalingo/link/v3/models"
@@ -196,7 +196,7 @@ func (c EndpointController) Failover(w http.ResponseWriter, r *http.Request, par
 
 	err := c.scheduler.Failover(ctx, id)
 	if err != nil {
-		return errors.Wrap(ctx, err, "fail to failover endpoint")
+		return errors.Wrap(ctx, err, "fail over endpoint")
 	}
 	w.WriteHeader(http.StatusNoContent)
 

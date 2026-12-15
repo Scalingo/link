@@ -10,7 +10,7 @@ import (
 	"net/http"
 
 	cryptoutils "github.com/Scalingo/go-utils/crypto"
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 )
 

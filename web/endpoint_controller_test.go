@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/api"
 	"github.com/Scalingo/link/v3/models"
 	"github.com/Scalingo/link/v3/scheduler"

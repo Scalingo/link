@@ -1,15 +1,14 @@
 package ip
 
 import (
-	"context"
 	"testing"
 	"time"
 
 	"github.com/looplab/fsm"
-	"github.com/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/config"
 	"github.com/Scalingo/link/v3/healthcheck/healthcheckmock"
 )
@@ -24,7 +23,7 @@ func TestManager_HealthChecker(t *testing.T) {
 		{
 			Name: "With not enough failing events",
 			Checker: func(mock *healthcheckmock.MockChecker) {
-				mock.EXPECT().IsHealthy(gomock.Any()).Return(false, errors.New("failing")).MaxTimes(2)
+				mock.EXPECT().IsHealthy(gomock.Any()).Return(false, errors.New(t.Context(), "failing")).MaxTimes(2)
 				mock.EXPECT().IsHealthy(gomock.Any()).Return(true, nil).AnyTimes()
 			},
 			ExpectedEvents: []string{HealthCheckSuccessEvent},
@@ -32,7 +31,7 @@ func TestManager_HealthChecker(t *testing.T) {
 		}, {
 			Name: "With enough failing events but we're not ACTIVATED",
 			Checker: func(mock *healthcheckmock.MockChecker) {
-				mock.EXPECT().IsHealthy(gomock.Any()).Return(false, errors.New("failing")).MaxTimes(3)
+				mock.EXPECT().IsHealthy(gomock.Any()).Return(false, errors.New(t.Context(), "failing")).MaxTimes(3)
 				mock.EXPECT().IsHealthy(gomock.Any()).Return(true, nil).AnyTimes()
 			},
 			ExpectedEvents: []string{HealthCheckFailEvent, HealthCheckSuccessEvent},
@@ -40,7 +39,7 @@ func TestManager_HealthChecker(t *testing.T) {
 		}, {
 			Name: "With enough failing events",
 			Checker: func(mock *healthcheckmock.MockChecker) {
-				mock.EXPECT().IsHealthy(gomock.Any()).Return(false, errors.New("failing")).MaxTimes(3)
+				mock.EXPECT().IsHealthy(gomock.Any()).Return(false, errors.New(t.Context(), "failing")).MaxTimes(3)
 				mock.EXPECT().IsHealthy(gomock.Any()).Return(true, nil).AnyTimes()
 			},
 			ExpectedEvents: []string{HealthCheckFailEvent, HealthCheckSuccessEvent},
@@ -57,7 +56,7 @@ func TestManager_HealthChecker(t *testing.T) {
 
 	for _, example := range examples {
 		t.Run(example.Name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
 			checker := healthcheckmock.NewMockChecker(ctrl)

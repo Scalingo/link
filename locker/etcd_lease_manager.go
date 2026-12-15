@@ -9,7 +9,7 @@ import (
 	"go.etcd.io/etcd/api/v3/v3rpc/rpctypes"
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/link/v3/config"
 	"github.com/Scalingo/link/v3/models"
@@ -90,7 +90,7 @@ func (m *etcdLeaseManager) GetLease(ctx context.Context) (etcdv3.LeaseID, error)
 		leaseChan <- leaseID
 	})
 	if err != nil {
-		return etcdv3.NoLease, errors.Wrap(ctx, err, "fail to subscribe to leaseID changes")
+		return etcdv3.NoLease, errors.Wrap(ctx, err, "subscribe to lease ID changes")
 	}
 	defer func() {
 		err := m.UnsubscribeToLeaseChange(ctx, id) // Do not forget to clean it
@@ -125,7 +125,7 @@ func (m *etcdLeaseManager) SubscribeToLeaseChange(ctx context.Context, callback 
 	log.Debug("Subscribe to lease change")
 	uuid, err := uuid.NewV4()
 	if err != nil {
-		return "", errors.Wrap(ctx, err, "fail to generate UUID")
+		return "", errors.Wrap(ctx, err, "generate UUID")
 	}
 
 	m.callbackLock.Lock()
@@ -158,7 +158,7 @@ func (m *etcdLeaseManager) Start(ctx context.Context) error {
 	log.Info("Getting old leaseID")
 	host, err := m.storage.GetCurrentHost(ctx)
 	if err != nil && !errors.Is(err, models.ErrHostNotFound) {
-		return errors.Wrap(ctx, err, "fail to find host config")
+		return errors.Wrap(ctx, err, "find host config")
 	}
 	if host.LeaseID != 0 {
 		log.Infof("Starting with LeaseID=%v", host.LeaseID)
@@ -172,7 +172,7 @@ func (m *etcdLeaseManager) Start(ctx context.Context) error {
 
 	_, err = m.SubscribeToLeaseChange(ctx, m.storeLeaseChange)
 	if err != nil {
-		return errors.Wrap(ctx, err, "fail to subscribe to lease changes")
+		return errors.Wrap(ctx, err, "subscribe to lease changes")
 	}
 
 	// Step 2: Start the lease refresher. This codes has to be running constantly to keep the lease
@@ -234,7 +234,7 @@ func (m *etcdLeaseManager) refresh(ctx context.Context) error {
 		leaseTime := int64(m.config.LeaseTime().Seconds())
 		grant, err := m.leases.Grant(ctx, leaseTime)
 		if err != nil {
-			return errors.Wrap(ctx, err, "fail to regenerate lease")
+			return errors.Wrap(ctx, err, "regenerate lease")
 		}
 		log.WithField("lease_id", grant.ID).Info("New LeaseID generated")
 

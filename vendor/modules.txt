@@ -12,9 +12,6 @@ github.com/Scalingo/go-philae/v4/tcpprobe
 # github.com/Scalingo/go-utils/crypto v1.1.1
 ## explicit; go 1.24
 github.com/Scalingo/go-utils/crypto
-# github.com/Scalingo/go-utils/errors v1.1.1
-## explicit; go 1.17
-github.com/Scalingo/go-utils/errors
 # github.com/Scalingo/go-utils/errors/v2 v2.5.1
 ## explicit; go 1.24
 github.com/Scalingo/go-utils/errors/v2

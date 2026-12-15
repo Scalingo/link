@@ -6,8 +6,6 @@ require (
 	github.com/Scalingo/go-handlers v1.11.1
 	github.com/Scalingo/go-philae/v4 v4.4.7
 	github.com/Scalingo/go-utils/crypto v1.1.1
-	github.com/Scalingo/go-utils/errors v1.1.1
-	github.com/Scalingo/go-utils/errors/v2 v2.5.1
 	github.com/Scalingo/go-utils/errors/v3 v3.2.1
 	github.com/Scalingo/go-utils/etcd v1.2.2
 	github.com/Scalingo/go-utils/logger v1.13.0
@@ -22,7 +20,6 @@ require (
 	github.com/looplab/fsm v1.0.4
 	github.com/olekukonko/tablewriter v1.1.5
 	github.com/outscale/osc-sdk-go/v2 v2.36.0
-	github.com/pkg/errors v0.9.1
 	github.com/sirupsen/logrus v1.10.2
 	github.com/stretchr/testify v1.12.1
 	github.com/urfave/cli/v3 v3.14.0
@@ -34,6 +31,7 @@ require (
 
 require (
 	github.com/Scalingo/errgo-rollbar v0.2.1 // indirect
+	github.com/Scalingo/go-utils/errors/v2 v2.5.1 // indirect
 	github.com/Scalingo/go-utils/security v1.2.2 // indirect
 	github.com/Scalingo/logrus-rollbar v1.4.5 // indirect
 	github.com/aws/aws-sdk-go v1.55.8 // indirect
@@ -56,6 +54,7 @@ require (
 	github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6 // indirect
 	github.com/olekukonko/errors v1.3.0 // indirect
 	github.com/olekukonko/ll v0.1.9 // indirect
+	github.com/pkg/errors v0.9.1 // indirect
 	github.com/rollbar/rollbar-go v1.4.8 // indirect
 	github.com/urfave/negroni/v3 v3.1.2 // indirect
 	github.com/vishvananda/netns v0.0.5 // indirect

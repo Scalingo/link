@@ -7,7 +7,7 @@ import (
 	"github.com/kelseyhightower/envconfig"
 	"github.com/vishvananda/netlink"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/api"
 	"github.com/Scalingo/link/v3/models"
 	"github.com/Scalingo/link/v3/network"
@@ -29,7 +29,7 @@ func Register(ctx context.Context, registry plugin.Registry) error {
 		return errors.Wrap(ctx, err, "parse environment")
 	}
 
-	i, err := network.NewNetworkInterfaceFromName(config.Interface)
+	i, err := network.NewNetworkInterfaceFromName(ctx, config.Interface)
 	if err != nil {
 		return errors.Wrap(ctx, err, "get network interface")
 	}

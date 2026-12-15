@@ -3,7 +3,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/models"
 )
 

@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 )
 
@@ -376,7 +376,7 @@ func getErrorFromBody(ctx context.Context, statusCode int, body io.Reader) error
 	}
 	response, err := io.ReadAll(body)
 	if err != nil {
-		return errors.Wrapf(ctx, err, "fail to read error body of failed request (StatusCode: %d)", statusCode)
+		return errors.Wrap(ctx, err, "read error body from failed request")
 	}
 	var res map[string]interface{}
 	err = json.Unmarshal(response, &res)

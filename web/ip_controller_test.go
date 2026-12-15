@@ -7,11 +7,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/endpoint"
 	"github.com/Scalingo/link/v3/endpoint/endpointmock"
 	"github.com/Scalingo/link/v3/models"
@@ -33,7 +33,7 @@ func TestIPController_Create(t *testing.T) {
 				mock.EXPECT().CreateEndpoint(gomock.Any(), endpoint.CreateEndpointParams{
 					Plugin:       "arp",
 					PluginConfig: []byte(`{"ip":"10.0.0.1/32"}`),
-				}).Return(models.Endpoint{}, errors.New("creator fails"))
+				}).Return(models.Endpoint{}, errors.New(t.Context(), "creator fails"))
 			},
 			ExpectedError: "creator fails",
 		}, {

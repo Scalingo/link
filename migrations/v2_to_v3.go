@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/Scalingo/go-utils/errors/v2"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/link/v3/models"
 	"github.com/Scalingo/link/v3/plugin/arp"
@@ -31,7 +31,7 @@ func (m V2toV3) NeedsMigration(ctx context.Context) (bool, error) {
 
 	endpoints, err := m.storage.GetEndpoints(ctx)
 	if err != nil {
-		return false, errors.Wrap(ctx, err, "fail to get endpoints to check if it needs data migration from v2 to v3")
+		return false, errors.Wrap(ctx, err, "get endpoints to check whether v2 to v3 migration is needed")
 	}
 
 	for _, endpoint := range endpoints {

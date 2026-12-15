@@ -4,11 +4,10 @@ import (
 	"context"
 	"io"
 
-	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
-	scalingoerrors "github.com/Scalingo/go-utils/errors"
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/etcd"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/link/v3/locker"
@@ -37,11 +36,11 @@ func (m V0toV1) NeedsMigration(ctx context.Context) (bool, error) {
 	log := logger.Get(ctx)
 
 	host, err := m.storage.GetCurrentHost(ctx)
-	if err != nil && scalingoerrors.RootCause(err) != models.ErrHostNotFound {
-		return false, errors.Wrap(err, "fail to get current host to check if it needs data migration from v0 to v1")
+	if err != nil && !errors.Is(err, models.ErrHostNotFound) {
+		return false, errors.Wrap(ctx, err, "get current host to check whether v0 to v1 migration is needed")
 	}
 
-	if scalingoerrors.RootCause(err) == models.ErrHostNotFound {
+	if errors.Is(err, models.ErrHostNotFound) {
 		return true, nil
 	}
 
@@ -60,19 +59,19 @@ func (m V0toV1) Migrate(ctx context.Context) error {
 
 	leaseManagerID, err := m.leaseManager.GetLease(ctx)
 	if err != nil {
-		return errors.Wrap(err, "fail to get lease manager ID")
+		return errors.Wrap(ctx, err, "get lease manager ID")
 	}
 
-	etcdClient, closer, err := newEtcdClient()
+	etcdClient, closer, err := newEtcdClient(ctx)
 	if err != nil {
-		return errors.Wrap(err, "fail to create etcd client to migrate data from v0 to v1")
+		return errors.Wrap(ctx, err, "create etcd client for v0 to v1 migration")
 	}
 	defer closer.Close()
 
 	v0Storage := newV0EtcdStorage(etcdClient, leaseManagerID)
 	ips, err := v0Storage.getIPs(ctx, m.hostname)
 	if err != nil {
-		return errors.Wrap(err, "fail to get the list of v0 IPs")
+		return errors.Wrap(ctx, err, "get v0 IPs")
 	}
 
 	for _, ip := range ips {
@@ -110,23 +109,23 @@ func (m V0toV1) Migrate(ctx context.Context) error {
 
 	host, err := m.storage.GetCurrentHost(ctx)
 	if err != nil {
-		return errors.Wrap(err, "fail to get current host to update its data version")
+		return errors.Wrap(ctx, err, "get current host to update data version")
 	}
 	host.DataVersion = 1
 
 	err = m.storage.SaveHost(ctx, host)
 	if err != nil {
-		return errors.Wrap(err, "fail to save host at the end of the v0 to v1 migration")
+		return errors.Wrap(ctx, err, "save host after v0 to v1 migration")
 	}
 
 	log.Info("End of the data migration from v0 to v1")
 	return nil
 }
 
-func newEtcdClient() (etcdv3.KV, io.Closer, error) {
+func newEtcdClient(ctx context.Context) (etcdv3.KV, io.Closer, error) {
 	c, err := etcd.ClientFromEnv()
 	if err != nil {
-		return nil, nil, errors.Wrapf(err, "fail to get etcd client from config")
+		return nil, nil, errors.Wrap(ctx, err, "get etcd client from config")
 	}
 
 	return etcdv3.KV(c), c, nil

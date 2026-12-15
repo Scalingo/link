@@ -4,8 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/pkg/errors"
-
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/link/v3/locker"
 )
@@ -29,7 +28,7 @@ func (m *EndpointManager) Stop(ctx context.Context) error {
 	log.Info("Stops the endpoint manager")
 	hosts, err := m.storage.GetEndpointHosts(ctx, m.plugin.ElectionKey(ctx))
 	if err != nil {
-		return errors.Wrap(err, "fail to get new hosts")
+		return errors.Wrap(ctx, err, "get new hosts")
 	}
 
 	isMaster, err := m.locker.IsMaster(ctx)
@@ -37,7 +36,7 @@ func (m *EndpointManager) Stop(ctx context.Context) error {
 		if err == locker.ErrInvalidEtcdState { // If the key does not exist!
 			isMaster = false
 		} else {
-			return errors.Wrap(err, "fail to know if we are master")
+			return errors.Wrap(ctx, err, "check whether this node is master")
 		}
 	}
 
@@ -50,7 +49,7 @@ func (m *EndpointManager) Stop(ctx context.Context) error {
 	log.Info("Stop the locker")
 	err = m.locker.Stop(ctx)
 	if err != nil {
-		return errors.Wrap(err, "fail to stop locker")
+		return errors.Wrap(ctx, err, "stop locker")
 	}
 
 	log.Info("Stop the watcher")
@@ -59,7 +58,7 @@ func (m *EndpointManager) Stop(ctx context.Context) error {
 	log.Info("Unlink endpoint from the host")
 	err = m.storage.UnlinkEndpointFromCurrentHost(ctx, m.plugin.ElectionKey(ctx))
 	if err != nil {
-		return errors.Wrap(err, "fail to unlink endpoint")
+		return errors.Wrap(ctx, err, "unlink endpoint")
 	}
 
 	if isMaster && len(hosts) > 1 {
