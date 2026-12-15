@@ -1,16 +1,15 @@
 package ip
 
 import (
-	"context"
 	"testing"
 	"time"
 
 	"github.com/looplab/fsm"
-	"github.com/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/config"
 	"github.com/Scalingo/link/v3/locker/lockermock"
 	"github.com/Scalingo/link/v3/models"
@@ -29,7 +28,7 @@ func TestManager_TryToGetIP(t *testing.T) {
 		{
 			Name: "When refresh fails, fault event",
 			Locker: func(mock *lockermock.MockLocker) {
-				mock.EXPECT().Refresh(gomock.Any()).Return(errors.New("NOP"))
+				mock.EXPECT().Refresh(gomock.Any()).Return(errors.New(t.Context(), "NOP"))
 			},
 			KeepAliveRetry: 0,
 			ExpectedEvents: []string{FaultEvent},
@@ -37,7 +36,7 @@ func TestManager_TryToGetIP(t *testing.T) {
 		}, {
 			Name: "When refresh fails with retry, no fault",
 			Locker: func(mock *lockermock.MockLocker) {
-				mock.EXPECT().Refresh(gomock.Any()).Return(errors.New("NOP"))
+				mock.EXPECT().Refresh(gomock.Any()).Return(errors.New(t.Context(), "NOP"))
 			},
 			KeepAliveRetry: 1,
 			ExpectedEvents: []string{},
@@ -46,7 +45,7 @@ func TestManager_TryToGetIP(t *testing.T) {
 			Name: "When IsMaster fails just one time, no fault",
 			Locker: func(mock *lockermock.MockLocker) {
 				mock.EXPECT().Refresh(gomock.Any()).Return(nil)
-				mock.EXPECT().IsMaster(gomock.Any()).Return(false, errors.New("NOP"))
+				mock.EXPECT().IsMaster(gomock.Any()).Return(false, errors.New(t.Context(), "NOP"))
 			},
 			ExpectedEvents: []string{},
 			CurrentState:   STANDBY,
@@ -75,7 +74,7 @@ func TestManager_TryToGetIP(t *testing.T) {
 
 	for _, example := range examples {
 		t.Run(example.Name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
 			locker := lockermock.NewMockLocker(ctrl)
@@ -199,7 +198,7 @@ func TestManager_Stop(t *testing.T) {
 				plugin:       pluginMock,
 			}
 
-			err := manager.Stop(context.Background())
+			err := manager.Stop(t.Context())
 			require.NoError(t, err)
 
 			timer := time.NewTimer(1 * time.Second)

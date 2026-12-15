@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pkg/errors"
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/models"
 )
 
@@ -46,7 +46,7 @@ func (e v0EtcdStorage) getIPs(ctx context.Context, hostname string) ([]v0IP, err
 
 	resp, err := e.etcdClient.Get(ctx, fmt.Sprintf("%s/hosts/%s", models.EtcdLinkDirectory, hostname), etcdv3.WithPrefix())
 	if err != nil {
-		return nil, errors.Wrap(err, "fail to get list of IPs from etcd")
+		return nil, errors.Wrap(ctx, err, "get list of IPs from etcd")
 	}
 
 	ips := make([]v0IP, 0)
@@ -54,7 +54,7 @@ func (e v0EtcdStorage) getIPs(ctx context.Context, hostname string) ([]v0IP, err
 		var ip v0IP
 		err := json.Unmarshal(kv.Value, &ip)
 		if err != nil {
-			return nil, errors.Wrapf(err, "invalid json for %s", kv.Key)
+			return nil, errors.Wrap(ctx, err, "decode IP from etcd")
 		}
 		ips = append(ips, ip)
 	}
@@ -69,7 +69,7 @@ func (e v0EtcdStorage) isMaster(ctx context.Context, ip v0IP) (bool, error) {
 	key := fmt.Sprintf("%s/default/%s", models.EtcdLinkDirectory, storableIP(ip.IP))
 	resp, err := e.etcdClient.Get(ctx, key)
 	if err != nil {
-		return false, errors.Wrapf(err, "fail to get lock of the IP %s", ip.IP)
+		return false, errors.Wrap(ctx, err, "get IP lock from etcd")
 	}
 
 	if len(resp.Kvs) != 1 {
@@ -87,7 +87,7 @@ func (e v0EtcdStorage) putIP(ctx context.Context, endpoint models.Endpoint, host
 	key := fmt.Sprintf("%s/default/%s", models.EtcdLinkDirectory, endpoint.IP)
 	_, err := e.etcdClient.Put(ctx, key, hostname, etcdv3.WithLease(e.leaseManagerID))
 	if err != nil {
-		return errors.Wrapf(err, "fail to put the IP '%s' in etcd", endpoint.IP)
+		return errors.Wrap(ctx, err, "put IP in etcd")
 	}
 	return nil
 }

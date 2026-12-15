@@ -2,13 +2,14 @@ package locker
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"sync"
 
-	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/link/v3/config"
 	"github.com/Scalingo/link/v3/models"
@@ -16,10 +17,10 @@ import (
 
 var (
 	// ErrInvalidEtcdState is an error returned by IsMaster when the key supposed to contain the lock does not exist
-	ErrInvalidEtcdState = errors.New("Invalid etcd state: key not found")
+	ErrInvalidEtcdState = stderrors.New("invalid etcd state: key not found")
 
 	// ErrNotMaster is an error returned by Unlock when we try to unlock an endpoint that belongs to someone else
-	ErrNotMaster = errors.New("current host is not master of this lock")
+	ErrNotMaster = stderrors.New("current host is not master of this lock")
 )
 
 type etcdLocker struct {
@@ -62,7 +63,7 @@ func (l *etcdLocker) Refresh(ctx context.Context) error {
 
 	leaseID, err := l.leaseManager.GetLease(ctx)
 	if err != nil {
-		return errors.Wrap(err, "fail to get lease ID")
+		return errors.Wrap(ctx, err, "get lease ID")
 	}
 
 	// The goal of this transaction is to create the key with our leaseID only if this key does not exist
@@ -83,7 +84,7 @@ func (l *etcdLocker) Refresh(ctx context.Context) error {
 		if leaseManagerErr != nil {
 			log.WithError(leaseManagerErr).Error("Fail to mark lease as dirty")
 		}
-		return errors.Wrapf(err, "fail to refresh lock")
+		return errors.Wrap(ctx, err, "refresh lock")
 	}
 
 	return nil
@@ -92,7 +93,7 @@ func (l *etcdLocker) Refresh(ctx context.Context) error {
 func (l *etcdLocker) Unlock(ctx context.Context) error {
 	isMaster, err := l.IsMaster(ctx)
 	if err != nil {
-		return errors.Wrap(err, "fail to check if we are master")
+		return errors.Wrap(ctx, err, "check whether we are master")
 	}
 
 	if !isMaster {
@@ -101,7 +102,7 @@ func (l *etcdLocker) Unlock(ctx context.Context) error {
 
 	_, err = l.kvEtcd.Delete(ctx, l.key)
 	if err != nil {
-		return errors.Wrap(err, "fail to unlock key")
+		return errors.Wrap(ctx, err, "unlock key")
 	}
 	return nil
 }
@@ -112,7 +113,7 @@ func (l *etcdLocker) IsMaster(ctx context.Context) (bool, error) {
 	// - The lease associated to this key is our lease
 	resp, err := l.kvEtcd.Get(ctx, l.key)
 	if err != nil {
-		return false, errors.Wrap(err, "fail to get lock")
+		return false, errors.Wrap(ctx, err, "get lock")
 	}
 
 	// This could be the cause of a failure. If no key exist, this mean that all leases are expired
@@ -123,7 +124,7 @@ func (l *etcdLocker) IsMaster(ctx context.Context) (bool, error) {
 
 	leaseID, err := l.leaseManager.GetLease(ctx)
 	if err != nil {
-		return false, errors.Wrap(err, "fail to get current lease ID from manager")
+		return false, errors.Wrap(ctx, err, "get current lease ID from manager")
 	}
 
 	return resp.Kvs[0].Lease == int64(leaseID), nil
@@ -186,7 +187,7 @@ func (l *etcdLocker) Stop(ctx context.Context) error {
 		// refreshed, we will be master forever.
 		_, err := l.kvEtcd.Delete(ctx, l.key)
 		if err != nil {
-			return errors.Wrap(err, "fail to delete lock while stopping")
+			return errors.Wrap(ctx, err, "delete lock while stopping")
 		}
 	}
 

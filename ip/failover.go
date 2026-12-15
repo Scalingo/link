@@ -2,23 +2,23 @@ package ip
 
 import (
 	"context"
+	stderrors "errors"
 	"time"
 
-	"github.com/pkg/errors"
-
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/go-utils/retry"
 )
 
 var (
 	// ErrIsNotMaster is an error sent by Failover when the node is not currently master
-	ErrIsNotMaster = errors.New("this node is not master of this endpoint")
+	ErrIsNotMaster = stderrors.New("this node is not master of this endpoint")
 
 	// ErrNoOtherHosts is an error sent by Failover when there is no other node to fail over.
-	ErrNoOtherHosts = errors.New("no other nodes are listening for this endpoint")
+	ErrNoOtherHosts = stderrors.New("no other nodes are listening for this endpoint")
 
 	// ErrReallocationTimedOut is an error returned by waitForReallocation if the reallocation did not happen in less than KeepAliveInterval
-	ErrReallocationTimedOut = errors.New("reallocation timed out")
+	ErrReallocationTimedOut = stderrors.New("reallocation timed out")
 )
 
 func (m *EndpointManager) waitForReallocation(ctx context.Context) error {
@@ -37,7 +37,7 @@ func (m *EndpointManager) waitForReallocation(ctx context.Context) error {
 
 		if isMaster {
 			log.Debug("We are still master")
-			return errors.New("still master")
+			return errors.New(ctx, "still master")
 		}
 		return nil
 	})
@@ -49,7 +49,7 @@ func (m *EndpointManager) waitForReallocation(ctx context.Context) error {
 			}
 		}
 
-		return errors.Wrap(err, "fail to wait for endpoint reallocation")
+		return errors.Wrap(ctx, err, "wait for endpoint reallocation")
 	}
 	return nil
 }
@@ -62,14 +62,14 @@ func (m *EndpointManager) waitForReallocation(ctx context.Context) error {
 func (m *EndpointManager) Failover(ctx context.Context) error {
 	isMaster, err := m.locker.IsMaster(ctx)
 	if err != nil {
-		return errors.Wrap(err, "fail to check if the node is master")
+		return errors.Wrap(ctx, err, "check whether this node is master")
 	}
 	if !isMaster {
 		return ErrIsNotMaster
 	}
 	hosts, err := m.storage.GetEndpointHosts(ctx, m.plugin.ElectionKey(ctx))
 	if err != nil {
-		return errors.Wrap(err, "fail to list other nodes listening for this endpoint")
+		return errors.Wrap(ctx, err, "list other nodes listening for this endpoint")
 	}
 	if len(hosts) <= 1 {
 		return ErrNoOtherHosts
@@ -78,13 +78,13 @@ func (m *EndpointManager) Failover(ctx context.Context) error {
 	// Unlock the endpoint
 	err = m.locker.Unlock(ctx)
 	if err != nil {
-		return errors.Wrap(err, "fail to unlock current endpoint")
+		return errors.Wrap(ctx, err, "unlock current endpoint")
 	}
 
 	// Update the endpoint link that will trigger every other watchers on this endpoint
 	err = m.storage.LinkEndpointWithCurrentHost(ctx, m.plugin.ElectionKey(ctx))
 	if err != nil {
-		return errors.Wrap(err, "fail to update the endpoint Link")
+		return errors.Wrap(ctx, err, "update endpoint link")
 	}
 	return nil
 }

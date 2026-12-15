@@ -22,7 +22,6 @@ require (
 	github.com/looplab/fsm v1.0.4
 	github.com/olekukonko/tablewriter v1.1.5
 	github.com/outscale/osc-sdk-go/v2 v2.36.0
-	github.com/pkg/errors v0.9.1
 	github.com/sirupsen/logrus v1.10.2
 	github.com/stretchr/testify v1.12.1
 	github.com/urfave/cli/v3 v3.14.0
@@ -56,6 +55,7 @@ require (
 	github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6 // indirect
 	github.com/olekukonko/errors v1.3.0 // indirect
 	github.com/olekukonko/ll v0.1.9 // indirect
+	github.com/pkg/errors v0.9.1 // indirect
 	github.com/rollbar/rollbar-go v1.4.8 // indirect
 	github.com/urfave/negroni/v3 v3.1.2 // indirect
 	github.com/vishvananda/netns v0.0.5 // indirect

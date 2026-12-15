@@ -22,7 +22,7 @@ type Plugin struct {
 
 func (p *Plugin) Activate(ctx context.Context) error {
 	p.garpCount = 0
-	err := p.netInterface.EnsureIP(p.ip)
+	err := p.netInterface.EnsureIP(ctx, p.ip)
 	if err != nil {
 		return errors.Wrap(ctx, err, "activate IP on network interface")
 	}
@@ -31,7 +31,7 @@ func (p *Plugin) Activate(ctx context.Context) error {
 
 func (p *Plugin) Deactivate(ctx context.Context) error {
 	p.garpCount = 0
-	err := p.netInterface.RemoveIP(p.ip)
+	err := p.netInterface.RemoveIP(ctx, p.ip)
 	if err != nil {
 		return errors.Wrap(ctx, err, "disable IP on network interface")
 	}
@@ -47,7 +47,7 @@ func (p *Plugin) Ensure(ctx context.Context) error {
 	}
 
 	log.Info("Send gratuitous ARP request")
-	err := p.netInterface.EnsureIP(p.ip)
+	err := p.netInterface.EnsureIP(ctx, p.ip)
 	if err != nil {
 		return errors.Wrap(ctx, err, "send gratuitous ARP")
 	}

@@ -3,16 +3,17 @@ package models
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"io"
 	"path/filepath"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
-	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	etcdv3 "go.etcd.io/etcd/client/v3"
 
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/go-utils/etcd"
 	"github.com/Scalingo/go-utils/logger"
 	"github.com/Scalingo/link/v3/config"
@@ -35,9 +36,9 @@ const (
 // /link/secrets/hosts/HOSTNAME/ENDPOINT_ID/ENCRYPTED_DATA_ID => Encrypted data for an endpoint (used by Plugins)
 
 var (
-	ErrEndpointAlreadyPresent = errors.New("endpoint already present")
-	ErrHostNotFound           = errors.New("host not found")
-	ErrEncryptedDataNotFound  = errors.New("encrypted data not found")
+	ErrEndpointAlreadyPresent = stderrors.New("endpoint already present")
+	ErrHostNotFound           = stderrors.New("host not found")
+	ErrEncryptedDataNotFound  = stderrors.New("encrypted data not found")
 )
 
 type EtcdStorage struct {
@@ -51,9 +52,9 @@ func NewEtcdStorage(config config.Config) EtcdStorage {
 }
 
 func (e EtcdStorage) GetEndpoints(ctx context.Context) (Endpoints, error) {
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return nil, errors.Wrap(err, "get etcd client")
+		return nil, errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
@@ -62,7 +63,7 @@ func (e EtcdStorage) GetEndpoints(ctx context.Context) (Endpoints, error) {
 
 	resp, err := client.Get(ctx, fmt.Sprintf("%s/hosts/%s", EtcdLinkDirectory, e.hostname), etcdv3.WithPrefix())
 	if err != nil {
-		return nil, errors.Wrap(err, "get list of endpoints from etcd")
+		return nil, errors.Wrap(ctx, err, "get list of endpoints from etcd")
 	}
 
 	endpoints := make(Endpoints, 0)
@@ -70,7 +71,7 @@ func (e EtcdStorage) GetEndpoints(ctx context.Context) (Endpoints, error) {
 		var endpoint Endpoint
 		err := json.Unmarshal(kv.Value, &endpoint)
 		if err != nil {
-			return nil, errors.Wrapf(err, "invalid json for %s", kv.Key)
+			return nil, errors.Wrap(ctx, err, "decode endpoint from etcd")
 		}
 		endpoints = append(endpoints, endpoint)
 	}
@@ -78,29 +79,29 @@ func (e EtcdStorage) GetEndpoints(ctx context.Context) (Endpoints, error) {
 }
 
 func (e EtcdStorage) AddEndpoint(ctx context.Context, endpoint Endpoint) (Endpoint, error) {
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return endpoint, errors.Wrap(err, "get etcd client")
+		return endpoint, errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
 	id, err := uuid.NewV4()
 	if err != nil {
-		return endpoint, errors.Wrap(err, "generate ID")
+		return endpoint, errors.Wrap(ctx, err, "generate ID")
 	}
 
 	endpoint.ID = endpointIDPrefix + id.String()
 
 	value, err := json.Marshal(endpoint)
 	if err != nil {
-		return endpoint, errors.Wrap(err, "marshal endpoint")
+		return endpoint, errors.Wrap(ctx, err, "marshal endpoint")
 	}
 
 	etcdCtx, cancel := context.WithTimeout(ctx, etcdTimeout)
 	defer cancel()
 	_, err = client.Put(etcdCtx, e.keyFor(endpoint), string(value))
 	if err != nil {
-		return endpoint, errors.Wrapf(err, "save endpoint")
+		return endpoint, errors.Wrap(ctx, err, "save endpoint")
 	}
 
 	return endpoint, nil
@@ -112,15 +113,15 @@ func (e EtcdStorage) UpdateEndpoint(ctx context.Context, endpoint Endpoint) erro
 		return fmt.Errorf("invalid endpoint ID: %s", endpoint.ID)
 	}
 
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return errors.Wrap(err, "open client")
+		return errors.Wrap(ctx, err, "open client")
 	}
 	defer closer.Close()
 
 	value, err := json.Marshal(endpoint)
 	if err != nil {
-		return errors.Wrap(err, "marshal endpoint")
+		return errors.Wrap(ctx, err, "marshal endpoint")
 	}
 
 	etcdKey := e.keyFor(endpoint)
@@ -133,15 +134,15 @@ func (e EtcdStorage) UpdateEndpoint(ctx context.Context, endpoint Endpoint) erro
 	defer cancel()
 	_, err = client.Put(etcdCtx, etcdKey, string(value))
 	if err != nil {
-		return errors.Wrap(err, "update the endpoint in etcd storage")
+		return errors.Wrap(ctx, err, "update the endpoint in etcd storage")
 	}
 	return nil
 }
 
 func (e EtcdStorage) RemoveEndpoint(ctx context.Context, id string) error {
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return errors.Wrap(err, "get etcd client")
+		return errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
@@ -150,7 +151,7 @@ func (e EtcdStorage) RemoveEndpoint(ctx context.Context, id string) error {
 
 	_, err = client.Delete(ctx, fmt.Sprintf("%s/hosts/%s/%s", EtcdLinkDirectory, e.hostname, id))
 	if err != nil {
-		return errors.Wrap(err, "delete endpoint")
+		return errors.Wrap(ctx, err, "delete endpoint")
 	}
 	return nil
 }
@@ -158,7 +159,7 @@ func (e EtcdStorage) RemoveEndpoint(ctx context.Context, id string) error {
 func (e EtcdStorage) GetCurrentHost(ctx context.Context) (Host, error) {
 	host, err := e.getHost(ctx, e.hostname)
 	if err != nil {
-		return host, errors.Wrap(err, "get current host")
+		return host, errors.Wrap(ctx, err, "get current host")
 	}
 
 	return host, nil
@@ -166,9 +167,9 @@ func (e EtcdStorage) GetCurrentHost(ctx context.Context) (Host, error) {
 
 func (e EtcdStorage) getHost(ctx context.Context, hostname string) (Host, error) {
 	var host Host
-	client, clientClose, err := e.newEtcdClient()
+	client, clientClose, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return host, errors.Wrap(err, "get etcd client")
+		return host, errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer clientClose.Close()
 
@@ -177,7 +178,7 @@ func (e EtcdStorage) getHost(ctx context.Context, hostname string) (Host, error)
 
 	resp, err := client.Get(ctx, e.keyForHost(hostname))
 	if err != nil {
-		return host, errors.Wrap(err, "get host from etcd")
+		return host, errors.Wrap(ctx, err, "get host from etcd")
 	}
 
 	if len(resp.Kvs) == 0 {
@@ -186,16 +187,16 @@ func (e EtcdStorage) getHost(ctx context.Context, hostname string) (Host, error)
 
 	err = json.Unmarshal(resp.Kvs[0].Value, &host)
 	if err != nil {
-		return host, errors.Wrap(err, "decode host config")
+		return host, errors.Wrap(ctx, err, "decode host config")
 	}
 
 	return host, nil
 }
 
 func (e EtcdStorage) SaveHost(ctx context.Context, host Host) error {
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return errors.Wrap(err, "get etcd client")
+		return errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
@@ -205,7 +206,7 @@ func (e EtcdStorage) SaveHost(ctx context.Context, host Host) error {
 	defer cancel()
 	_, err = client.Put(etcdCtx, e.keyForHost(e.hostname), string(value))
 	if err != nil {
-		return errors.Wrapf(err, "save host")
+		return errors.Wrap(ctx, err, "save host")
 	}
 
 	return nil
@@ -213,9 +214,9 @@ func (e EtcdStorage) SaveHost(ctx context.Context, host Host) error {
 
 func (e EtcdStorage) LinkEndpointWithCurrentHost(ctx context.Context, lockKey string) error {
 	key := fmt.Sprintf("%s/ips/%s/%s", EtcdLinkDirectory, lockKey, e.hostname)
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return errors.Wrap(err, "get etcd client")
+		return errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
@@ -223,23 +224,23 @@ func (e EtcdStorage) LinkEndpointWithCurrentHost(ctx context.Context, lockKey st
 		UpdatedAt: time.Now(),
 	})
 	if err != nil {
-		return errors.Wrap(err, "encode endpoint Link")
+		return errors.Wrap(ctx, err, "encode endpoint Link")
 	}
 
 	etcdCtx, cancel := context.WithTimeout(ctx, etcdTimeout)
 	defer cancel()
 	_, err = client.Put(etcdCtx, key, string(payload))
 	if err != nil {
-		return errors.Wrap(err, "save endpoint link")
+		return errors.Wrap(ctx, err, "save endpoint link")
 	}
 	return nil
 }
 
 func (e EtcdStorage) UnlinkEndpointFromCurrentHost(ctx context.Context, lockKey string) error {
 	key := fmt.Sprintf("%s/ips/%s/%s", EtcdLinkDirectory, lockKey, e.hostname)
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return errors.Wrap(err, "get etcd client")
+		return errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
@@ -247,7 +248,7 @@ func (e EtcdStorage) UnlinkEndpointFromCurrentHost(ctx context.Context, lockKey 
 	defer cancel()
 	_, err = client.Delete(etcdCtx, key)
 	if err != nil {
-		return errors.Wrap(err, "delete endpoint link")
+		return errors.Wrap(ctx, err, "delete endpoint link")
 	}
 	return nil
 }
@@ -255,9 +256,9 @@ func (e EtcdStorage) UnlinkEndpointFromCurrentHost(ctx context.Context, lockKey 
 func (e EtcdStorage) GetEndpointHosts(ctx context.Context, lockKey string) ([]string, error) {
 	key := fmt.Sprintf("%s/ips/%s", EtcdLinkDirectory, lockKey)
 
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return nil, errors.Wrap(err, "get etcd client")
+		return nil, errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
@@ -266,7 +267,7 @@ func (e EtcdStorage) GetEndpointHosts(ctx context.Context, lockKey string) ([]st
 
 	resp, err := client.Get(etcdCtx, key, etcdv3.WithPrefix())
 	if err != nil {
-		return nil, errors.Wrap(err, "list ip links")
+		return nil, errors.Wrap(ctx, err, "list ip links")
 	}
 
 	results := make([]string, resp.Count)
@@ -277,9 +278,9 @@ func (e EtcdStorage) GetEndpointHosts(ctx context.Context, lockKey string) ([]st
 }
 
 func (e EtcdStorage) GetEncryptedData(ctx context.Context, endpointID string, encryptedDataId string) (EncryptedData, error) {
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return EncryptedData{}, errors.Wrap(err, "get etcd client")
+		return EncryptedData{}, errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 	etcdCtx, cancel := context.WithTimeout(ctx, etcdTimeout)
@@ -287,7 +288,7 @@ func (e EtcdStorage) GetEncryptedData(ctx context.Context, endpointID string, en
 
 	resp, err := client.Get(etcdCtx, e.keyForEncryptedData(endpointID, encryptedDataId))
 	if err != nil {
-		return EncryptedData{}, errors.Wrap(err, "get encrypted data")
+		return EncryptedData{}, errors.Wrap(ctx, err, "get encrypted data")
 	}
 	if len(resp.Kvs) == 0 {
 		return EncryptedData{}, ErrEncryptedDataNotFound
@@ -295,22 +296,22 @@ func (e EtcdStorage) GetEncryptedData(ctx context.Context, endpointID string, en
 	var encryptedData EncryptedData
 	err = json.Unmarshal(resp.Kvs[0].Value, &encryptedData)
 	if err != nil {
-		return EncryptedData{}, errors.Wrap(err, "decode encrypted data")
+		return EncryptedData{}, errors.Wrap(ctx, err, "decode encrypted data")
 	}
 	return encryptedData, nil
 }
 
 func (e EtcdStorage) UpsertEncryptedData(ctx context.Context, endpointID string, encryptedData EncryptedData) (EncryptedDataLink, error) {
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return EncryptedDataLink{}, errors.Wrap(err, "get etcd client")
+		return EncryptedDataLink{}, errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
 	if encryptedData.ID == "" {
 		id, err := uuid.NewV4()
 		if err != nil {
-			return EncryptedDataLink{}, errors.Wrap(err, "generate ID")
+			return EncryptedDataLink{}, errors.Wrap(ctx, err, "generate ID")
 		}
 
 		encryptedData.ID = encryptedDataIDPrefix + id.String()
@@ -319,13 +320,13 @@ func (e EtcdStorage) UpsertEncryptedData(ctx context.Context, endpointID string,
 
 	value, err := json.Marshal(encryptedData)
 	if err != nil {
-		return EncryptedDataLink{}, errors.Wrap(err, "marshal encrypted data")
+		return EncryptedDataLink{}, errors.Wrap(ctx, err, "marshal encrypted data")
 	}
 	etcdCtx, cancel := context.WithTimeout(ctx, etcdTimeout)
 	defer cancel()
 	_, err = client.Put(etcdCtx, e.keyForEncryptedData(endpointID, encryptedData.ID), string(value))
 	if err != nil {
-		return EncryptedDataLink{}, errors.Wrap(err, "save encrypted data")
+		return EncryptedDataLink{}, errors.Wrap(ctx, err, "save encrypted data")
 	}
 	return EncryptedDataLink{
 		ID:         encryptedData.ID,
@@ -337,15 +338,15 @@ func (e EtcdStorage) RemoveEncryptedDataForEndpoint(ctx context.Context, endpoin
 	etcdCtx, cancel := context.WithTimeout(ctx, etcdTimeout)
 	defer cancel()
 
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return errors.Wrap(err, "get etcd client")
+		return errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
 	_, err = client.Delete(etcdCtx, fmt.Sprintf("%s/secrets/hosts/%s/%s", EtcdLinkDirectory, e.hostname, endpointID), etcdv3.WithPrefix())
 	if err != nil {
-		return errors.Wrap(err, "delete encrypted data")
+		return errors.Wrap(ctx, err, "delete encrypted data")
 	}
 	return nil
 }
@@ -354,15 +355,15 @@ func (e EtcdStorage) ListEncryptedDataForHost(ctx context.Context) ([]EncryptedD
 	etcdCtx, cancel := context.WithTimeout(ctx, etcdTimeout)
 	defer cancel()
 
-	client, closer, err := e.newEtcdClient()
+	client, closer, err := e.newEtcdClient(ctx)
 	if err != nil {
-		return nil, errors.Wrap(err, "get etcd client")
+		return nil, errors.Wrap(ctx, err, "get etcd client")
 	}
 	defer closer.Close()
 
 	resp, err := client.Get(etcdCtx, fmt.Sprintf("%s/secrets/hosts/%s", EtcdLinkDirectory, e.hostname), etcdv3.WithPrefix())
 	if err != nil {
-		return nil, errors.Wrap(err, "list encrypted data")
+		return nil, errors.Wrap(ctx, err, "list encrypted data")
 	}
 
 	results := make([]EncryptedData, 0, resp.Count)
@@ -370,7 +371,7 @@ func (e EtcdStorage) ListEncryptedDataForHost(ctx context.Context) ([]EncryptedD
 		var encryptedData EncryptedData
 		err = json.Unmarshal(kv.Value, &encryptedData)
 		if err != nil {
-			return nil, errors.Wrapf(err, "invalid json for %s", kv.Key)
+			return nil, errors.Wrap(ctx, err, "decode encrypted data from etcd")
 		}
 
 		results = append(results, encryptedData)
@@ -378,10 +379,10 @@ func (e EtcdStorage) ListEncryptedDataForHost(ctx context.Context) ([]EncryptedD
 	return results, nil
 }
 
-func (e EtcdStorage) newEtcdClient() (etcdv3.KV, io.Closer, error) {
+func (e EtcdStorage) newEtcdClient(ctx context.Context) (etcdv3.KV, io.Closer, error) {
 	c, err := etcd.ClientFromEnv()
 	if err != nil {
-		return nil, nil, errors.Wrapf(err, "get etcd client from config")
+		return nil, nil, errors.Wrap(ctx, err, "get etcd client from config")
 	}
 
 	return etcdv3.KV(c), c, nil

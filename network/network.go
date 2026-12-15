@@ -1,15 +1,17 @@
 package network
 
 import (
+	"context"
 	"net"
 
-	"github.com/pkg/errors"
 	"github.com/vishvananda/netlink"
+
+	"github.com/Scalingo/go-utils/errors/v3"
 )
 
 type Interface interface {
-	EnsureIP(ip string) error
-	RemoveIP(ip string) error
+	EnsureIP(ctx context.Context, ip string) error
+	RemoveIP(ctx context.Context, ip string) error
 }
 
 type NetInterface struct {
@@ -18,15 +20,15 @@ type NetInterface struct {
 	arp  ARP
 }
 
-func NewNetworkInterfaceFromName(name string) (NetInterface, error) {
+func NewNetworkInterfaceFromName(ctx context.Context, name string) (NetInterface, error) {
 	link, err := netlink.LinkByName(name)
 	if err != nil {
-		return NetInterface{}, errors.Wrapf(err, "fail to open interface %s", name)
+		return NetInterface{}, errors.Wrap(ctx, err, "open network interface")
 	}
 
 	card, err := net.InterfaceByName(name)
 	if err != nil {
-		return NetInterface{}, errors.Wrapf(err, "fail to find interface %s", name)
+		return NetInterface{}, errors.Wrap(ctx, err, "find network interface")
 	}
 
 	return NetInterface{
@@ -36,10 +38,10 @@ func NewNetworkInterfaceFromName(name string) (NetInterface, error) {
 	}, nil
 }
 
-func (i NetInterface) hasIP(addr *netlink.Addr) (bool, error) {
+func (i NetInterface) hasIP(ctx context.Context, addr *netlink.Addr) (bool, error) {
 	addrs, err := netlink.AddrList(i.link, netlink.FAMILY_ALL)
 	if err != nil {
-		return false, errors.Wrap(err, "fail to list interface IPs")
+		return false, errors.Wrap(ctx, err, "list interface IPs")
 	}
 
 	for _, a := range addrs {
@@ -50,23 +52,23 @@ func (i NetInterface) hasIP(addr *netlink.Addr) (bool, error) {
 	return false, nil
 }
 
-func (i NetInterface) EnsureIP(ip string) error {
+func (i NetInterface) EnsureIP(ctx context.Context, ip string) error {
 	addr, err := netlink.ParseAddr(ip)
 	if err != nil {
-		return errors.Wrapf(err, "invalid IP: %s", ip)
+		return errors.Wrap(ctx, err, "parse IP address")
 	}
 
-	has, err := i.hasIP(addr)
+	has, err := i.hasIP(ctx, addr)
 	if err != nil {
-		return errors.Wrap(err, "fail to check if the IP is present")
+		return errors.Wrap(ctx, err, "check whether IP is present")
 	}
 
 	// If the IP has not been configured on the interface
 	if !has {
 		// Add it
-		err := i.addIP(addr)
+		err := i.addIP(ctx, addr)
 		if err != nil {
-			return errors.Wrap(err, "fail to add IP address")
+			return errors.Wrap(ctx, err, "add IP address")
 		}
 	}
 	// Send the gratuitous ARP request (it wont hurt anyone)
@@ -75,29 +77,29 @@ func (i NetInterface) EnsureIP(ip string) error {
 		Interface: i.card,
 	})
 	if err != nil {
-		return errors.Wrapf(err, "fail to announce our IP")
+		return errors.Wrap(ctx, err, "send gratuitous ARP")
 	}
 	return nil
 }
 
-func (i NetInterface) addIP(addr *netlink.Addr) error {
+func (i NetInterface) addIP(ctx context.Context, addr *netlink.Addr) error {
 	err := netlink.AddrAdd(i.link, addr)
 	if err != nil {
-		return errors.Wrap(err, "fail to add address to the interface")
+		return errors.Wrap(ctx, err, "add address to network interface")
 	}
 
 	return nil
 }
 
-func (i NetInterface) RemoveIP(ip string) error {
+func (i NetInterface) RemoveIP(ctx context.Context, ip string) error {
 	addr, err := netlink.ParseAddr(ip)
 	if err != nil {
-		return errors.Wrapf(err, "invalid IP: %s", ip)
+		return errors.Wrap(ctx, err, "parse IP address")
 	}
 
-	has, err := i.hasIP(addr)
+	has, err := i.hasIP(ctx, addr)
 	if err != nil {
-		return errors.WithMessage(err, "fail to check if the IP is already present")
+		return errors.Wrap(ctx, err, "check whether IP is present before removal")
 	}
 
 	if !has {
@@ -106,7 +108,7 @@ func (i NetInterface) RemoveIP(ip string) error {
 
 	err = netlink.AddrDel(i.link, addr)
 	if err != nil {
-		return errors.Wrap(err, "fail to remove address from the interface")
+		return errors.Wrap(ctx, err, "remove address from network interface")
 	}
 
 	return nil

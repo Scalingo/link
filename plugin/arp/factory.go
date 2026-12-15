@@ -29,7 +29,7 @@ func Register(ctx context.Context, registry plugin.Registry) error {
 		return errors.Wrap(ctx, err, "parse environment")
 	}
 
-	i, err := network.NewNetworkInterfaceFromName(config.Interface)
+	i, err := network.NewNetworkInterfaceFromName(ctx, config.Interface)
 	if err != nil {
 		return errors.Wrap(ctx, err, "get network interface")
 	}

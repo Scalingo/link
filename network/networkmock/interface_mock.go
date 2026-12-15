@@ -5,6 +5,7 @@
 package networkmock
 
 import (
+	context "context"
 	reflect "reflect"
 
 	gomock "go.uber.org/mock/gomock"
@@ -35,29 +36,29 @@ func (m *MockInterface) EXPECT() *MockInterfaceMockRecorder {
 }
 
 // EnsureIP mocks base method.
-func (m *MockInterface) EnsureIP(ip string) error {
+func (m *MockInterface) EnsureIP(ctx context.Context, ip string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "EnsureIP", ip)
+	ret := m.ctrl.Call(m, "EnsureIP", ctx, ip)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // EnsureIP indicates an expected call of EnsureIP.
-func (mr *MockInterfaceMockRecorder) EnsureIP(ip any) *gomock.Call {
+func (mr *MockInterfaceMockRecorder) EnsureIP(ctx, ip any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnsureIP", reflect.TypeOf((*MockInterface)(nil).EnsureIP), ip)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnsureIP", reflect.TypeOf((*MockInterface)(nil).EnsureIP), ctx, ip)
 }
 
 // RemoveIP mocks base method.
-func (m *MockInterface) RemoveIP(ip string) error {
+func (m *MockInterface) RemoveIP(ctx context.Context, ip string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RemoveIP", ip)
+	ret := m.ctrl.Call(m, "RemoveIP", ctx, ip)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RemoveIP indicates an expected call of RemoveIP.
-func (mr *MockInterfaceMockRecorder) RemoveIP(ip any) *gomock.Call {
+func (mr *MockInterfaceMockRecorder) RemoveIP(ctx, ip any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveIP", reflect.TypeOf((*MockInterface)(nil).RemoveIP), ip)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveIP", reflect.TypeOf((*MockInterface)(nil).RemoveIP), ctx, ip)
 }

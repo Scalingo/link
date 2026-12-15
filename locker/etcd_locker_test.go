@@ -1,18 +1,17 @@
 package locker
 
 import (
-	"context"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.etcd.io/etcd/api/v3/mvccpb"
 	etcdv3 "go.etcd.io/etcd/client/v3"
 	"go.uber.org/mock/gomock"
 
+	"github.com/Scalingo/go-utils/errors/v3"
 	"github.com/Scalingo/link/v3/config"
 	"github.com/Scalingo/link/v3/etcdmock"
 )
@@ -58,7 +57,7 @@ func TestRefresh(t *testing.T) {
 				txnMock := etcdmock.NewMockTxn(ctrl)
 				txnMock.EXPECT().If(etcdv3.Compare(etcdv3.CreateRevision(key), "=", 0)).Return(txnMock)
 				txnMock.EXPECT().Then(etcdv3.OpPut(key, "hostname", etcdv3.WithLease(12))).Return(txnMock)
-				txnMock.EXPECT().Commit().Return(nil, errors.New("NOP"))
+				txnMock.EXPECT().Commit().Return(nil, errors.New(t.Context(), "NOP"))
 				mock.EXPECT().Txn(gomock.Any()).Return(txnMock)
 			},
 			ExpectedError: "NOP",
@@ -67,7 +66,7 @@ func TestRefresh(t *testing.T) {
 
 	for _, example := range examples {
 		t.Run(example.Name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
 
@@ -117,7 +116,7 @@ func Test_IsMaster(t *testing.T) {
 	}{
 		{
 			Name:          "When there is an issue with etcd",
-			EtcdError:     errors.New("NOP"),
+			EtcdError:     errors.New(t.Context(), "NOP"),
 			ExpectedError: "NOP",
 		}, {
 			Name: "when we are not master",
@@ -136,7 +135,7 @@ func Test_IsMaster(t *testing.T) {
 		}, {
 			Name: "when there was an error while getting our leaseID",
 			MockEtcdLeaseManager: func(mock *MockEtcdLeaseManager) {
-				mock.EXPECT().GetLease(gomock.Any()).Return(etcdv3.LeaseID(0), errors.New("Nop"))
+				mock.EXPECT().GetLease(gomock.Any()).Return(etcdv3.LeaseID(0), errors.New(t.Context(), "Nop"))
 			},
 			ExpectedError: "Nop",
 		},
@@ -145,7 +144,7 @@ func Test_IsMaster(t *testing.T) {
 	for _, example := range examples {
 		t.Run(example.Name, func(t *testing.T) {
 			key := "/test"
-			ctx := context.Background()
+			ctx := t.Context()
 
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
@@ -213,7 +212,7 @@ func Test_Unlock(t *testing.T) {
 			},
 			CurrentLeaseID: 10,
 			ExpectKV: func(m *etcdmock.MockKV) {
-				m.EXPECT().Delete(gomock.Any(), key).Return(nil, errors.New("delete key"))
+				m.EXPECT().Delete(gomock.Any(), key).Return(nil, errors.New(t.Context(), "delete key"))
 			},
 			ExpectedError: "delete key",
 		},
@@ -221,7 +220,7 @@ func Test_Unlock(t *testing.T) {
 
 	for _, example := range examples {
 		t.Run(example.Name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx := t.Context()
 
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
