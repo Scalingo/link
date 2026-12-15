@@ -55,6 +55,10 @@ func Build(ctx context.Context) (Config, error) {
 		return config, errors.Wrap(ctx, err, "parse environment")
 	}
 
+	if config.User == "" {
+		return config, errors.New(ctx, "USER must be set")
+	}
+
 	for i, password := range config.Passwords {
 		config.Passwords[i] = strings.TrimSpace(password)
 		if config.Passwords[i] == "" {
@@ -63,6 +67,10 @@ func Build(ctx context.Context) (Config, error) {
 	}
 	if config.Password != "" {
 		config.Passwords = append(config.Passwords, config.Password)
+	}
+
+	if len(config.Passwords) == 0 {
+		return config, errors.New(ctx, "at least one of PASSWORDS or PASSWORD must be set")
 	}
 
 	if _, ok := os.LookupEnv("ARP_GRATUITOUS_INTERVAL"); ok {
