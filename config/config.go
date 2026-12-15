@@ -16,7 +16,6 @@ import (
 type Config struct {
 	Hostname            string        `envconfig:"HOSTNAME"`
 	User                string        `envconfig:"USER"`
-	Password            string        `envconfig:"PASSWORD"`
 	Passwords           []string      `envconfig:"PASSWORDS"`
 	Port                int           `envconfig:"PORT" default:"1313"`
 	KeepAliveInterval   time.Duration `envconfig:"KEEPALIVE_INTERVAL" default:"3s"`
@@ -65,12 +64,8 @@ func Build(ctx context.Context) (Config, error) {
 			return config, errors.New(ctx, "PASSWORDS must not contain empty passwords")
 		}
 	}
-	if config.Password != "" {
-		config.Passwords = append(config.Passwords, config.Password)
-	}
-
 	if len(config.Passwords) == 0 {
-		return config, errors.New(ctx, "at least one of PASSWORDS or PASSWORD must be set")
+		return config, errors.New(ctx, "PASSWORDS must contain at least one password")
 	}
 
 	if _, ok := os.LookupEnv("ARP_GRATUITOUS_INTERVAL"); ok {

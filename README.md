@@ -81,7 +81,6 @@ LinK configuration is entirely done by setting environment variables.
 - `HOSTNAME`: Name of the host.
 - `USER`: Username used for basic auth
 - `PASSWORDS`: Comma-separated passwords accepted for basic auth. Whitespace around passwords is ignored.
-- `PASSWORD`: Legacy single password setting; it remains accepted alongside `PASSWORDS`.
 - `PORT` (default: 1313): Port where the LinK HTTP interface will be available
 - `KEEPALIVE_INTERVAL`: Duration of the lease given to a VIP. If a node is down, it can take up to KEEPALIVE_INTERVAL seconds to failover.
 - `KEEPALIVE_RETRY`: Number of communication errors with etcd needed before considering the etcd cluster down.
