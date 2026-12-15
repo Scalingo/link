@@ -4,6 +4,7 @@ import (
 	"context"
 	"math/rand"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/kelseyhightower/envconfig"
@@ -16,6 +17,7 @@ type Config struct {
 	Hostname            string        `envconfig:"HOSTNAME"`
 	User                string        `envconfig:"USER"`
 	Password            string        `envconfig:"PASSWORD"`
+	Passwords           []string      `envconfig:"PASSWORDS"`
 	Port                int           `envconfig:"PORT" default:"1313"`
 	KeepAliveInterval   time.Duration `envconfig:"KEEPALIVE_INTERVAL" default:"3s"`
 	KeepAliveRetry      int           `envconfig:"KEEPALIVE_RETRY" default:"5"`
@@ -51,6 +53,16 @@ func Build(ctx context.Context) (Config, error) {
 	err := envconfig.Process("", &config)
 	if err != nil {
 		return config, errors.Wrap(ctx, err, "parse environment")
+	}
+
+	for i, password := range config.Passwords {
+		config.Passwords[i] = strings.TrimSpace(password)
+		if config.Passwords[i] == "" {
+			return config, errors.New(ctx, "PASSWORDS must not contain empty passwords")
+		}
+	}
+	if config.Password != "" {
+		config.Passwords = append(config.Passwords, config.Password)
 	}
 
 	if _, ok := os.LookupEnv("ARP_GRATUITOUS_INTERVAL"); ok {

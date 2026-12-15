@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/pprof"
 	"os"
+	"slices"
 
 	"github.com/gorilla/mux"
 
@@ -115,9 +116,9 @@ func main() {
 	r := handlers.NewRouter(log)
 	r.Use(handlers.ErrorMiddleware)
 
-	if config.User != "" || config.Password != "" {
+	if config.User != "" || len(config.Passwords) > 0 {
 		r.Use(handlers.AuthMiddleware(func(user, password string) bool {
-			return user == config.User && password == config.Password
+			return user == config.User && slices.Contains(config.Passwords, password)
 		}))
 	}
 
