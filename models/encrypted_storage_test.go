@@ -137,10 +137,11 @@ func Test_EncryptedStorage_Decrypt(t *testing.T) {
 			encryptedStorage, err := NewEncryptedStorage(ctx, cfg, storage)
 			require.NoError(t, err)
 
+			var decryptedData any
 			err = encryptedStorage.Decrypt(ctx, EncryptedDataLink{
 				ID:         "data-id",
 				EndpointID: "endpoint-id",
-			}, nil)
+			}, &decryptedData)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "invalid character")
 		})
