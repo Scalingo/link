@@ -58,7 +58,10 @@ func StartLinK(t *testing.T, binaryPath string, opts ...StartLinkOpt) LinKProces
 
 	cmd := exec.Command(binaryPath)
 	cmd.Env = append(cmd.Env, fmt.Sprintf("PORT=%d", port))
-	cmd.Env = append(cmd.Env, "INTERFACE=eth0")
+	// The hosted runner does not guarantee an interface named eth0. Loopback is
+	// present on Linux runners and is sufficient for integration tests that do
+	// not exercise actual ARP behavior.
+	cmd.Env = append(cmd.Env, "INTERFACE=lo")
 	cmd.Env = append(cmd.Env, "HOSTNAME=test-host")
 	cmd.Env = append(cmd.Env, "KEEPALIVE_INTERVAL=100ms")
 	cmd.Env = append(cmd.Env, "ETCD_HOSTS="+os.Getenv("ETCD_HOSTS"))
