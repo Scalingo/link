@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/pprof"
 	"os"
+	"slices"
 
 	"github.com/gorilla/mux"
 
@@ -112,14 +113,12 @@ func main() {
 	endpointController := web.NewEndpointController(scheduler, storage, endpointCreator, encryptedStorage)
 	encryptedStorageController := web.NewEncryptedStorageController(encryptedStorage)
 	versionController := web.NewVersionController(Version)
+
 	r := handlers.NewRouter(log)
 	r.Use(handlers.ErrorMiddleware)
-
-	if config.User != "" || config.Password != "" {
-		r.Use(handlers.AuthMiddleware(func(user, password string) bool {
-			return user == config.User && password == config.Password
-		}))
-	}
+	r.Use(handlers.AuthMiddleware(func(user, password string) bool {
+		return user == config.User && slices.Contains(config.Passwords, password)
+	}))
 
 	// Retro compatibility with v2 API.
 	// This will be removed in a future version.

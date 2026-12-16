@@ -4,6 +4,7 @@ import (
 	"context"
 	"math/rand"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/kelseyhightower/envconfig"
@@ -15,7 +16,7 @@ import (
 type Config struct {
 	Hostname            string        `envconfig:"HOSTNAME"`
 	User                string        `envconfig:"USER"`
-	Password            string        `envconfig:"PASSWORD"`
+	Passwords           []string      `envconfig:"PASSWORDS"`
 	Port                int           `envconfig:"PORT" default:"1313"`
 	KeepAliveInterval   time.Duration `envconfig:"KEEPALIVE_INTERVAL" default:"3s"`
 	KeepAliveRetry      int           `envconfig:"KEEPALIVE_RETRY" default:"5"`
@@ -50,7 +51,21 @@ func Build(ctx context.Context) (Config, error) {
 	var config Config
 	err := envconfig.Process("", &config)
 	if err != nil {
-		return config, errors.Wrap(ctx, err, "parse environment")
+		return Config{}, errors.Wrap(ctx, err, "parse environment")
+	}
+
+	if config.User == "" {
+		return Config{}, errors.New(ctx, "USER must be set")
+	}
+
+	for i, password := range config.Passwords {
+		config.Passwords[i] = strings.TrimSpace(password)
+		if config.Passwords[i] == "" {
+			return Config{}, errors.New(ctx, "PASSWORDS must not contain empty passwords")
+		}
+	}
+	if len(config.Passwords) == 0 {
+		return Config{}, errors.New(ctx, "PASSWORDS must contain at least one password")
 	}
 
 	if _, ok := os.LookupEnv("ARP_GRATUITOUS_INTERVAL"); ok {
@@ -59,7 +74,7 @@ func Build(ctx context.Context) (Config, error) {
 	}
 
 	if config.PluginEnsureInterval >= config.PluginEnsureMaxBackoffInterval {
-		return config, errors.New(ctx, "PLUGIN_ENSURE_MAX_BACKOFF_INTERVAL must be greater than PLUGIN_ENSURE_INTERVAL")
+		return Config{}, errors.New(ctx, "PLUGIN_ENSURE_MAX_BACKOFF_INTERVAL must be greater than PLUGIN_ENSURE_INTERVAL")
 	}
 
 	return config, nil

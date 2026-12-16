@@ -40,11 +40,12 @@ func Test_UpdateFromV2ToV3(t *testing.T) {
 		// Start a LinK v3
 		newBinPath := utils.BuildLinKBinary(t)
 		linkV3Process := utils.StartLinK(t, newBinPath,
+			utils.WithTestBasicAuth(),
 			utils.WithEnv("SECRET_STORAGE_ENCRYPTION_KEY", "a-very-long-encryption-key-1234567890abcdef-1234567890abcdef"),
 		)
 
 		// Check that the IP is still there
-		v3client := api.NewHTTPClient(api.WithURL(linkV3Process.URL()))
+		v3client := api.NewHTTPClient(api.WithURL(linkV3Process.URL()), api.WithUser(utils.TestUser), api.WithPassword(utils.TestPassword))
 		endpoints, err := v3client.ListEndpoints(t.Context())
 		require.NoError(t, err)
 		containsIP = slices.ContainsFunc(endpoints, func(endpoint api.Endpoint) bool {
