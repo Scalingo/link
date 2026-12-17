@@ -2,7 +2,11 @@
 
 ## To be released
 
+## [2026-12-17] v3.4.0
+
 * build(deps): only use `github.com/Scalingo/go-utils/errors/v3` for errors
+* build: update Go from 1.26.0 to 1.27
+* feat: add support for multiple passwords
 
 ## [2026-09-02] v3.3.1
 
