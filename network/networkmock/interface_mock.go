@@ -8,6 +8,7 @@ import (
 	context "context"
 	reflect "reflect"
 
+	netlink "github.com/vishvananda/netlink"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -47,6 +48,21 @@ func (m *MockInterface) EnsureIP(ctx context.Context, ip string) error {
 func (mr *MockInterfaceMockRecorder) EnsureIP(ctx, ip any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnsureIP", reflect.TypeOf((*MockInterface)(nil).EnsureIP), ctx, ip)
+}
+
+// ListIPs mocks base method.
+func (m *MockInterface) ListIPs(ctx context.Context) ([]netlink.Addr, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListIPs", ctx)
+	ret0, _ := ret[0].([]netlink.Addr)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListIPs indicates an expected call of ListIPs.
+func (mr *MockInterfaceMockRecorder) ListIPs(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListIPs", reflect.TypeOf((*MockInterface)(nil).ListIPs), ctx)
 }
 
 // RemoveIP mocks base method.

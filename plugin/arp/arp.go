@@ -15,8 +15,11 @@ type Plugin struct {
 	config       Config
 	netInterface network.Interface
 
-	endpoint models.Endpoint
-	ip       string
+	endpoint     models.Endpoint
+	ip           string
+	cleanup      *Cleanup
+	hostIP       string
+	sharedSubnet bool
 
 	// Serialize the periodic Ensure loop with state changes so a retry cannot
 	// add the address back after deactivation.
@@ -25,13 +28,21 @@ type Plugin struct {
 	garpCount int
 }
 
+func (p *Plugin) ensureIP(ctx context.Context) error {
+	if p.sharedSubnet {
+		p.cleanup.subnets.RLock()
+		defer p.cleanup.subnets.RUnlock()
+	}
+	return p.netInterface.EnsureIP(ctx, p.ip)
+}
+
 func (p *Plugin) Activate(ctx context.Context) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
 	p.active = true
 	p.garpCount = 0
-	err := p.netInterface.EnsureIP(ctx, p.ip)
+	err := p.ensureIP(ctx)
 	if err != nil {
 		return errors.Wrap(ctx, err, "activate IP on network interface")
 	}
@@ -66,7 +77,7 @@ func (p *Plugin) Ensure(ctx context.Context) error {
 	}
 
 	log.Info("Send gratuitous ARP request")
-	err := p.netInterface.EnsureIP(ctx, p.ip)
+	err := p.ensureIP(ctx)
 	if err != nil {
 		return errors.Wrap(ctx, err, "send gratuitous ARP")
 	}

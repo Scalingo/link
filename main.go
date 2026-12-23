@@ -59,7 +59,7 @@ func main() {
 	}
 
 	pluginRegistry := plugin.NewRegistry()
-	err = initPlugins(ctx, pluginRegistry, encryptedStorage)
+	arpCleanup, err := initPlugins(ctx, pluginRegistry, encryptedStorage)
 	if err != nil {
 		log.WithError(err).Error("Fail to init plugins")
 		panic(err)
@@ -106,6 +106,11 @@ func main() {
 				panic(err)
 			}
 		}
+	}
+
+	// Restore all managers before looking for unowned addresses.
+	if arpCleanup != nil {
+		go arpCleanup.Run(ctx)
 	}
 
 	endpointCreator := endpoint.NewCreator(config, storage, scheduler, pluginRegistry)
@@ -169,21 +174,21 @@ func main() {
 	}
 }
 
-func initPlugins(ctx context.Context, registry plugin.Registry, encryptedStorage models.EncryptedStorage) error {
-	err := arp.Register(ctx, registry)
+func initPlugins(ctx context.Context, registry plugin.Registry, encryptedStorage models.EncryptedStorage) (*arp.Cleanup, error) {
+	cleanup, err := arp.Register(ctx, registry)
 	if err != nil {
-		return errors.Wrap(ctx, err, "register arp plugin")
+		return nil, errors.Wrap(ctx, err, "register arp plugin")
 	}
 
 	err = outscalepublicip.Register(ctx, registry, encryptedStorage)
 	if err != nil {
-		return errors.Wrap(ctx, err, "register outscale public ip plugin")
+		return nil, errors.Wrap(ctx, err, "register outscale public ip plugin")
 	}
 
 	err = webhook.Register(ctx, registry, encryptedStorage)
 	if err != nil {
-		return errors.Wrap(ctx, err, "register webhook plugin")
+		return nil, errors.Wrap(ctx, err, "register webhook plugin")
 	}
 
-	return nil
+	return cleanup, nil
 }

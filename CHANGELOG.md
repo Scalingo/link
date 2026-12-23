@@ -2,6 +2,7 @@
 
 ## To be released
 
+- feat(arp): remove unmanaged interface addresses periodically when `ARP_MANAGED_CIDR` is set
 - fix(arp): remove IPs directly and retry transient Netlink errors to avoid leaking addresses on deactivation
 
 ## [2026-12-17] v3.4.0
