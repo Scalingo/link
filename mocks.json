@@ -20,6 +20,11 @@
          "src_package": "network"
       },
       {
+         "interface": "addressHandle",
+         "src_package": "network",
+         "mock_file": "network/address_handle_mock_test.go"
+      },
+      {
          "interface": "Scheduler",
          "src_package": "scheduler"
       },
