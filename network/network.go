@@ -13,6 +13,7 @@ import (
 )
 
 type Interface interface {
+	ListIPs(ctx context.Context) ([]netlink.Addr, error)
 	EnsureIP(ctx context.Context, ip string) error
 	RemoveIP(ctx context.Context, ip string) error
 }
@@ -62,7 +63,7 @@ func retryNetlink(ctx context.Context, operation func() error) error {
 	})
 }
 
-func (i NetInterface) hasIP(ctx context.Context, addr *netlink.Addr) (bool, error) {
+func (i NetInterface) ListIPs(ctx context.Context) ([]netlink.Addr, error) {
 	var addrs []netlink.Addr
 	err := retryNetlink(ctx, func() error {
 		var err error
@@ -70,9 +71,16 @@ func (i NetInterface) hasIP(ctx context.Context, addr *netlink.Addr) (bool, erro
 		return err
 	})
 	if err != nil {
-		return false, errors.Wrap(ctx, err, "list interface IPs")
+		return nil, errors.Wrap(ctx, err, "list interface IPs")
 	}
+	return addrs, nil
+}
 
+func (i NetInterface) hasIP(ctx context.Context, addr *netlink.Addr) (bool, error) {
+	addrs, err := i.ListIPs(ctx)
+	if err != nil {
+		return false, err
+	}
 	for _, a := range addrs {
 		if a.IP.Equal(addr.IP) {
 			return true, nil

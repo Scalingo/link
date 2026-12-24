@@ -20,31 +20,38 @@ type Config struct {
 	// Number of gratuitous ARP (GARP) packets sent when the state becomes 'ACTIVATED'
 	ARPGratuitousCount int    `envconfig:"ARP_GRATUITOUS_COUNT" default:"3"`
 	Interface          string `envconfig:"INTERFACE"`
+	ManagedCIDR        string `envconfig:"ARP_MANAGED_CIDR"`
 }
 
-func Register(ctx context.Context, registry plugin.Registry) error {
+func Register(ctx context.Context, registry plugin.Registry) (*Cleanup, error) {
 	var config Config
 	err := envconfig.Process("", &config)
 	if err != nil {
-		return errors.Wrap(ctx, err, "parse environment")
+		return nil, errors.Wrap(ctx, err, "parse environment")
 	}
 
 	i, err := network.NewNetworkInterfaceFromName(ctx, config.Interface)
 	if err != nil {
-		return errors.Wrap(ctx, err, "get network interface")
+		return nil, errors.Wrap(ctx, err, "get network interface")
 	}
 
+	cleanup, err := newCleanup(ctx, config.ManagedCIDR, i)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, "configure ARP cleanup")
+	}
 	registry.Register(ctx, Name, Factory{
 		config:       config,
 		netInterface: i,
+		cleanup:      cleanup,
 	})
 
-	return nil
+	return cleanup, nil
 }
 
 type Factory struct {
 	config       Config
 	netInterface network.Interface
+	cleanup      *Cleanup
 }
 
 type PluginConfig = api.ARPPluginConfig
@@ -64,13 +71,24 @@ func (f Factory) Create(ctx context.Context, endpoint models.Endpoint) (plugin.P
 		cfg.IP = endpoint.IP
 	}
 
-	return &Plugin{
+	p := &Plugin{
 		endpoint:     endpoint,
 		ip:           cfg.IP,
 		config:       f.config,
 		garpCount:    0,
 		netInterface: f.netInterface,
-	}, nil
+	}
+	if f.cleanup != nil {
+		addr, err := netlink.ParseAddr(cfg.IP)
+		if err != nil {
+			return nil, errors.Wrap(ctx, err, "parse managed IP")
+		}
+		p.cleanup = f.cleanup
+		p.hostIP = addr.IP.String()
+		ones, bits := addr.Mask.Size()
+		p.sharedSubnet = ones < bits
+	}
+	return p, nil
 }
 
 func (f Factory) Validate(_ context.Context, endpoint models.Endpoint) error {

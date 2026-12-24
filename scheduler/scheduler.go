@@ -101,10 +101,21 @@ func (s *EndpointScheduler) Start(ctx context.Context, endpoint models.Endpoint)
 		return endpoint, errors.Wrap(ctx, err, "initialize manager")
 	}
 
+	// Track ownership before the manager can activate, through its final demotion.
+	var untrack func()
+	if tracker, ok := plugin.(interface{ TrackManager() func() }); ok {
+		untrack = tracker.TrackManager()
+	}
+
 	s.mapMutex.Lock()
 	s.endpointManagers[endpoint.ID] = manager
 	s.mapMutex.Unlock()
-	go manager.Start(ctx)
+	go func() {
+		if untrack != nil {
+			defer untrack()
+		}
+		manager.Start(ctx)
+	}()
 
 	return endpoint, nil
 }
