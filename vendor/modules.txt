@@ -36,8 +36,8 @@ github.com/Scalingo/go-utils/security
 github.com/Scalingo/link/v2/api
 github.com/Scalingo/link/v2/config
 github.com/Scalingo/link/v2/models
-# github.com/Scalingo/logrus-rollbar v1.4.5
-## explicit; go 1.25.0
+# github.com/Scalingo/logrus-rollbar v1.4.6
+## explicit; go 1.26.0
 github.com/Scalingo/logrus-rollbar
 # github.com/aws/aws-sdk-go v1.55.8
 ## explicit; go 1.19
@@ -119,7 +119,7 @@ github.com/golang/protobuf/proto
 # github.com/gorilla/mux v1.8.1
 ## explicit; go 1.20
 github.com/gorilla/mux
-# github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0
+# github.com/grpc-ecosystem/grpc-gateway/v2 v2.35.0
 ## explicit; go 1.26.0
 github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options
 # github.com/j-keck/arping v1.0.3
@@ -143,7 +143,7 @@ github.com/mattn/go-colorable
 # github.com/mattn/go-isatty v0.0.24
 ## explicit; go 1.20
 github.com/mattn/go-isatty
-# github.com/mattn/go-runewidth v0.0.33
+# github.com/mattn/go-runewidth v0.0.34
 ## explicit; go 1.23
 github.com/mattn/go-runewidth
 # github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6
@@ -184,7 +184,7 @@ github.com/stretchr/testify/assert/yaml
 github.com/stretchr/testify/internal/difflib
 github.com/stretchr/testify/internal/spew
 github.com/stretchr/testify/require
-# github.com/urfave/cli/v3 v3.15.0
+# github.com/urfave/cli/v3 v3.17.1
 ## explicit; go 1.26
 github.com/urfave/cli/v3
 # github.com/urfave/negroni/v3 v3.1.2
@@ -197,7 +197,7 @@ github.com/vishvananda/netlink/nl
 # github.com/vishvananda/netns v0.0.5
 ## explicit; go 1.17
 github.com/vishvananda/netns
-# go.etcd.io/etcd/api/v3 v3.7.4
+# go.etcd.io/etcd/api/v3 v3.7.5
 ## explicit; go 1.26.0
 go.etcd.io/etcd/api/v3/authpb
 go.etcd.io/etcd/api/v3/etcdserverpb
@@ -206,7 +206,7 @@ go.etcd.io/etcd/api/v3/mvccpb
 go.etcd.io/etcd/api/v3/v3rpc/rpctypes
 go.etcd.io/etcd/api/v3/version
 go.etcd.io/etcd/api/v3/versionpb
-# go.etcd.io/etcd/client/pkg/v3 v3.7.4
+# go.etcd.io/etcd/client/pkg/v3 v3.7.5
 ## explicit; go 1.26.0
 go.etcd.io/etcd/client/pkg/v3/fileutil
 go.etcd.io/etcd/client/pkg/v3/logutil
@@ -215,7 +215,7 @@ go.etcd.io/etcd/client/pkg/v3/tlsutil
 go.etcd.io/etcd/client/pkg/v3/transport
 go.etcd.io/etcd/client/pkg/v3/types
 go.etcd.io/etcd/client/pkg/v3/verify
-# go.etcd.io/etcd/client/v3 v3.7.4
+# go.etcd.io/etcd/client/v3 v3.7.5
 ## explicit; go 1.26.0
 go.etcd.io/etcd/client/v3
 go.etcd.io/etcd/client/v3/credentials
@@ -307,11 +307,11 @@ golang.org/x/text/secure/bidirule
 golang.org/x/text/transform
 golang.org/x/text/unicode/bidi
 golang.org/x/text/unicode/norm
-# google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c
+# google.golang.org/genproto/googleapis/api v0.0.0-20261214173527-5f09e1c32006
 ## explicit; go 1.26.0
 google.golang.org/genproto/googleapis/api
 google.golang.org/genproto/googleapis/api/annotations
-# google.golang.org/genproto/googleapis/rpc v0.0.0-20261104224025-d1e00e9f33ab
+# google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb
 ## explicit; go 1.26.0
 google.golang.org/genproto/googleapis/rpc/status
 # google.golang.org/grpc v1.86.0

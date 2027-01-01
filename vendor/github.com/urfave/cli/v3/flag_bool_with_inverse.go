@@ -63,6 +63,10 @@ func (bif *BoolWithInverseFlag) IsSet() bool {
 	return bif.hasBeenSet
 }
 
+func (bif *BoolWithInverseFlag) isFromSource() bool {
+	return bif.fromSource
+}
+
 func (bif *BoolWithInverseFlag) Get() any {
 	if bif.value != nil {
 		return bif.value.Get()
@@ -83,11 +87,7 @@ func (bif *BoolWithInverseFlag) IsLocal() bool {
 }
 
 func (bif *BoolWithInverseFlag) inversePrefix() string {
-	if bif.InversePrefix == "" {
-		bif.InversePrefix = DefaultInverseBoolPrefix
-	}
-
-	return bif.InversePrefix
+	return cmp.Or(bif.InversePrefix, DefaultInverseBoolPrefix)
 }
 
 func (bif *BoolWithInverseFlag) PreParse() error {
@@ -107,7 +107,8 @@ func (bif *BoolWithInverseFlag) PreParse() error {
 		count:       bif.Config.Count,
 	}
 
-	// Validate the given default or values set from external sources as well
+	// Validate the default value. Set validates every other value, including
+	// one from Sources.
 	if bif.Validator != nil && bif.ValidateDefaults {
 		if err := bif.Validator(bif.value.Get().(bool)); err != nil {
 			return err
@@ -122,7 +123,7 @@ func (bif *BoolWithInverseFlag) PostParse() error {
 
 	if !bif.hasBeenSet {
 		if val, source, found := bif.Sources.LookupWithSource(); found {
-			val = cmp.Or(strings.TrimSpace(val), "false")
+			val = cmp.Or(strings.TrimSpace(scalarSourceText(val)), "false")
 			if err := bif.Set(bif.Name, val); err != nil {
 				return fmt.Errorf(
 					"could not parse %[1]q as %[2]T value from %[3]s for flag %[4]s: %[5]s",
@@ -145,45 +146,37 @@ func (bif *BoolWithInverseFlag) Set(name, val string) error {
 		}
 	}
 
-	// A value from Sources is only a fallback, so a value set afterwards
-	// replaces it (see FlagBase.Set).
-	if bif.fromSource {
-		bif.fromSource = false
-		bif.count = 0
-		bif.pset = false
-		bif.nset = false
-	}
-
-	if bif.count > 0 && bif.OnlyOnce {
-		return fmt.Errorf("can't duplicate this flag")
-	}
-
-	bif.hasBeenSet = true
-
-	if slices.Contains(append([]string{bif.Name}, bif.Aliases...), name) {
-		if bif.nset {
+	positive := slices.Contains(append([]string{bif.Name}, bif.Aliases...), name)
+	if !bif.fromSource {
+		if bif.count > 0 && bif.OnlyOnce {
+			return fmt.Errorf("can't duplicate this flag")
+		}
+		if (positive && bif.nset) || (!positive && bif.pset) {
 			return bif.errBothSet()
 		}
-		if err := bif.value.Set(val); err != nil {
-			return err
-		}
-		bif.pset = true
-	} else {
-		if bif.pset {
-			return bif.errBothSet()
-		}
+	}
+	if !positive {
 		// the inverse name sets the opposite of its value, so
 		// --no-env=false is the same as --env=true
 		v, err := strconv.ParseBool(val)
 		if err != nil {
 			return errors.New("parse error")
 		}
-		if err := bif.value.Set(strconv.FormatBool(!v)); err != nil {
-			return err
-		}
-		bif.nset = true
+		val = strconv.FormatBool(!v)
 	}
+	if err := bif.value.Set(val); err != nil {
+		return err
+	}
+
+	// Only a successful Set replaces the source value (see FlagBase.Set).
+	if bif.fromSource {
+		bif.fromSource = false
+		bif.Config.uncount(bif.count)
+		bif.count = 0
+	}
+	bif.pset, bif.nset = positive, !positive
 	bif.count++
+	bif.hasBeenSet = true
 
 	if bif.Validator != nil {
 		return bif.Validator(bif.value.Get().(bool))

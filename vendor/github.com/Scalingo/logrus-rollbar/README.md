@@ -1,4 +1,4 @@
-# Rollbar Hook for [Logrus](https://github.com/sirupsen/logrus) v1.4.5
+# Rollbar Hook for [Logrus](https://github.com/sirupsen/logrus) v1.4.6
 
 ## Setup
 
@@ -53,7 +53,7 @@ Bump new version number in:
 Commit, tag and create a new release:
 
 ```sh
-version="1.4.5"
+version="1.4.6"
 
 git switch --create release/${version}
 git add CHANGELOG.md README.md
@@ -66,7 +66,7 @@ Once the pull request merged, you can tag the new release.
 
 ```sh
 git tag v${version}
-git push origin master v${version}
+git push origin v${version}
 gh release create v${version}
 ```
 
