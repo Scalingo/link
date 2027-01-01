@@ -115,7 +115,7 @@ var RootCommandHelpTemplate = `NAME:
    {{template "helpNameTemplate" .}}
 
 USAGE:
-   {{if .UsageText}}{{wrap .UsageText 3}}{{else}}{{.FullName}} {{if .VisibleFlags}}[global options]{{end}}{{if .VisibleCommands}} [command [command options]]{{end}}{{if .ArgsUsage}} {{.ArgsUsage}}{{else}}{{if .Arguments}} [arguments...]{{end}}{{end}}{{end}}{{if .Version}}{{if not .HideVersion}}
+   {{if .UsageText}}{{wrap .UsageText 3}}{{else}}{{.FullName}}{{if .VisibleFlags}} [global options]{{end}}{{if .VisibleCommands}} [command [command options]]{{end}}{{if .ArgsUsage}} {{.ArgsUsage}}{{else}}{{if .Arguments}} [arguments...]{{end}}{{end}}{{end}}{{if .Version}}{{if not .HideVersion}}
 
 VERSION:
    {{.Version}}{{end}}{{end}}{{if .Description}}
@@ -166,7 +166,7 @@ CATEGORY:
 DESCRIPTION:
    {{template "descriptionTemplate" .}}{{end}}{{if .VisibleCommands}}
 
-COMMANDS:{{template "visibleCommandTemplate" .}}{{end}}{{if .VisibleFlagCategories}}
+COMMANDS:{{template "visibleCommandCategoryTemplate" .}}{{end}}{{if .VisibleFlagCategories}}
 
 OPTIONS:{{template "visibleFlagCategoryTemplate" .}}{{else if .VisibleFlags}}
 
@@ -342,8 +342,8 @@ type ArgumentsBase[T any, C any, VC ValueCreator[T, C]] struct {
     ArgumentsBase is a base type for slice arguments
 
 func (a *ArgumentsBase[T, C, VC]) Get() any
-    Get returns the parsed values of this argument, or an empty slice if Parse
-    has not been called.
+    Get returns a copy of the parsed values of this argument, or an empty slice
+    if Parse has not been called.
 
 func (a *ArgumentsBase[T, C, VC]) HasName(s string) bool
     HasName returns true if s matches this argument's Name.
@@ -588,7 +588,7 @@ type Command struct {
 	// single-character bool arguments into one
 	// i.e. foobar -o -v -> foobar -ov
 	UseShortOptionHandling bool `json:"useShortOptionHandling"`
-	// Enable suggestions for commands and flags
+	// Enable suggestions for commands and flags, also in subcommands
 	Suggest bool `json:"suggest"`
 	// Allows global flags set by libraries which use flag.XXXVar(...) directly
 	// to be parsed through this library
@@ -599,7 +599,11 @@ type Command struct {
 	// cli.go uses text/template to render templates. You can
 	// render custom help text by setting this variable.
 	CustomHelpTemplate string `json:"-"`
-	// Use longest prefix match for commands
+	// Run the command whose name or alias starts with the given argument. An
+	// exact name or alias always wins. If several commands match, none of them
+	// runs and Run returns an error. Hidden commands count only if no visible
+	// command matches. Set SuggestCommandFunc to SuggestCommand to match
+	// similar names instead.
 	PrefixMatchCommands bool `json:"prefixMatchCommands"`
 	// Custom suggest command for matching
 	SuggestCommandFunc SuggestCommandFunc `json:"-"`
@@ -609,6 +613,8 @@ type Command struct {
 	Arguments []Argument `json:"arguments"`
 	// Whether to read arguments from stdin
 	// applicable to root command only
+	// An unquoted "--" ends the arguments. The input after it can be read
+	// from the Reader of the command, but not from os.Stdin.
 	ReadArgsFromStdin bool `json:"readArgsFromStdin"`
 	// StopOnNthArg provides v2-like behavior for specific commands by stopping
 	// flag parsing after N positional arguments are encountered. When set to N,
@@ -639,6 +645,12 @@ func (cmd *Command) Count(name string) int
     Count returns the num of occurrences of this flag
 
 func (cmd *Command) Duration(name string) time.Duration
+
+func (c *Command) DurationArg(name string) time.Duration
+    DurationArg returns the duration of the named positional argument.
+
+func (c *Command) DurationArgs(name string) []time.Duration
+    DurationArgs returns the durations of the named positional argument.
 
 func (cmd *Command) FlagNames() []string
     FlagNames returns a slice of flag names used by the this command and all of
@@ -1020,6 +1032,12 @@ type DocGenerationMultiValueFlag interface {
     DocGenerationMultiValueFlag extends DocGenerationFlag for slice/map based
     flags.
 
+type DurationArg = ArgumentBase[time.Duration, NoConfig, durationValue]
+    DurationArg is a time.Duration positional argument.
+
+type DurationArgs = ArgumentsBase[time.Duration, NoConfig, durationValue]
+    DurationArgs accepts one or more time.Duration values.
+
 type DurationFlag = FlagBase[time.Duration, NoConfig, durationValue]
 
 type EnvValueSource interface {
@@ -1311,7 +1329,7 @@ type HelpPrinterCustomFunc func(w io.Writer, templ string, data any, customFunc 
 var HelpPrinterCustom HelpPrinterCustomFunc = DefaultPrintHelpCustom
     HelpPrinterCustom is a function that writes the help output. It is used as
     the default implementation of HelpPrinter, and may be called directly if the
-    ExtraInfo field is set on a Command.
+    ExtraInfo field is set on the root Command.
 
     In the default implementation, if the customFuncs argument contains a
     "wrapAt" key, which is a function which takes no arguments and returns an
@@ -1323,13 +1341,13 @@ type HelpPrinterFunc func(w io.Writer, templ string, data any)
 
 var HelpPrinter HelpPrinterFunc = DefaultPrintHelp
     HelpPrinter is a function that writes the help output. If not set
-    explicitly, this calls HelpPrinterCustom using only the default template
-    functions.
+    explicitly, this calls HelpPrinterCustom with the default template
+    functions, and with ExtraInfo if the Command sets it.
 
     If custom logic for printing help is required, this function can be
-    overridden. If the ExtraInfo field is defined on a Command, this function
-    should not be modified, as HelpPrinterCustom will be used directly in order
-    to capture the extra information.
+    overridden. If the ExtraInfo field is defined on the root Command, this
+    function should not be modified, as HelpPrinterCustom will be used directly
+    in order to capture the extra information.
 
 type Int16Arg = ArgumentBase[int16, IntegerConfig, intValue[int16]]
     Int16Arg is an int16 positional argument.
@@ -1469,7 +1487,7 @@ type MutuallyExclusiveFlags struct {
 	// The returned string must be unique per flag within the group (the
 	// default [stringifyFlag] guarantees this by embedding the flag's
 	// name). Help rendering keys flags by their String() output
-	// (flagCategories.AddFlag), so a Stringer that returns identical text
+	// ([FlagCategories.AddFlag]), so a Stringer that returns identical text
 	// for two or more flags in the same category will cause the later
 	// flag to silently overwrite the earlier one in help output.
 	Stringer FlagStringFunc `json:"-"`
